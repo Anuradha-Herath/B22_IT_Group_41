@@ -53,9 +53,21 @@ mvn test "-Dbase.url=http://localhost:8080" "-Dheadless=true"
 
 After running, open `target/cucumber.html` in a browser to view the Cucumber report and failure screenshots.
 
+## Jenkins CI/CD
+
+CI/CD is managed with **Jenkins** using the root `Jenkinsfile` (do **not** use GitHub Actions; GitHub is used for VCS only).
+
+1. Start `qa-training-app.jar` locally on port `8081` (with MySQL running).
+2. In Jenkins, create a **Pipeline** job → **Pipeline script from SCM** → **Git**:
+   - **Repository URL:** `https://github.com/Anuradha-Herath/B22_IT_Group_41.git`
+   - **Branch Specifier:** `*/main`
+   - **Script Path:** `Jenkinsfile`
+3. Click **Build Now**. Jenkins runs the Cucumber dry-run, executes the full API + UI suite in headless Chrome, publishes JUnit results, and archives `target/cucumber.html`.
+
 ## Team Git Workflow
 
 - Never commit directly to `main`.
 - Create one branch per task/module (e.g. `feature/category-api`, `feature/plant-pages`).
 - Keep commits small with clear messages, and open a Pull Request for a teammate to review before merging into `main`.
+- **Do not delete branches after merging** — keep all branches in the repository.
 - Never commit `target/`, IDE files, or real secrets.
