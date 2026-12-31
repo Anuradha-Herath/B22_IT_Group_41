@@ -8,11 +8,13 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.When;
 import io.cucumber.java.en.Then;
 import io.restassured.response.Response;
+import support.Payloads;
 import support.PlantContext;
 import support.TestContext;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,7 +77,9 @@ public class PlantApiSteps {
 
     @And("the plant {string} has been sold in a sale of quantity {int}")
     public void thePlantHasBeenSold(String plantName, int quantity) {
-        Response sale = PlantApi.createSale(plants.setupToken, plants.resolve("[plant " + plantName + "]"), quantity);
+        String body = Payloads.load("sale_create.json",
+                Map.of("plantId", plants.resolve("[plant " + plantName + "]"), "quantity", String.valueOf(quantity)));
+        Response sale = PlantApi.createSale(plants.setupToken, body);
         assertEquals(201, sale.getStatusCode(), "Precondition failed: could not record the sale. " + sale.asString());
     }
 
@@ -86,9 +90,11 @@ public class PlantApiSteps {
         send(role, method, path, null);
     }
 
-    @When("the {word} sends a {word} request to {string} with the JSON body")
-    public void sendRequestWithBody(String role, String method, String path, String body) {
-        send(role, method, path, body);
+    @When("the {word} sends a {word} request to {string} with the payload {string} and the values:")
+    public void sendRequestWithPayload(String role, String method, String path, String payloadFile, DataTable values) {
+        Map<String, String> resolved = new HashMap<>();
+        values.asMaps().get(0).forEach((key, value) -> resolved.put(key, plants.resolve(value)));
+        send(role, method, path, Payloads.load(payloadFile, resolved));
     }
 
     // ------------------------------------------------------------------ Then / And: response checks
@@ -230,7 +236,7 @@ public class PlantApiSteps {
 
     private void send(String role, String method, String path, String body) {
         String token = role.equals("client") ? plants.clientToken : ctx.token;
-        ctx.response = PlantApi.send(token, method, plants.resolve(path), body == null ? null : plants.resolve(body));
+        ctx.response = PlantApi.send(token, method, plants.resolve(path), body);
     }
 
     private void assertPriceAndQuantity(Response response, String price, int quantity) {
@@ -249,7 +255,8 @@ public class PlantApiSteps {
                 return;
             }
         }
-        Response created = CategoryApi.createCategory(plants.setupToken, "{\"name\":\"" + name + "\",\"parentId\":" + parentId + "}");
+        String body = Payloads.load("category_create.json", Map.of("name", name, "parentId", String.valueOf(parentId)));
+        Response created = CategoryApi.createCategory(plants.setupToken, body);
         assertEquals(201, created.getStatusCode(), "Precondition failed: could not create category " + name + ". " + created.asString());
         String id = created.jsonPath().getString("data.id");
         plants.categoryIds.put(name, id);
@@ -257,8 +264,8 @@ public class PlantApiSteps {
     }
 
     private void createPlant(String name, String subCategory, String price, int quantity) {
-        String body = "{\"name\":\"" + name + "\",\"categoryId\":" + plants.resolve("[category " + subCategory + "]")
-                + ",\"price\":" + price + ",\"quantity\":" + quantity + "}";
+        String body = Payloads.load("plant_create.json", Map.of("name", name,
+                "categoryId", plants.resolve("[category " + subCategory + "]"), "price", price, "quantity", String.valueOf(quantity)));
         Response created = PlantApi.createPlant(plants.setupToken, body);
         assertEquals(201, created.getStatusCode(), "Precondition failed: could not create plant " + name + ". " + created.asString());
         plants.plantIds.put(name, created.jsonPath().getString("data.id"));

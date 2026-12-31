@@ -51,8 +51,8 @@ public class PlantApi {
         return send(token, "GET", "/api/admin/sales?size=100", null);
     }
 
-    public static Response createSale(String token, String plantId, int quantity) {
-        return send(token, "POST", "/api/admin/sales", "{\"plantId\":" + plantId + ",\"quantity\":" + quantity + "}");
+    public static Response createSale(String token, String jsonBody) {
+        return send(token, "POST", "/api/admin/sales", jsonBody);
     }
 
     public static Response deleteSale(String token, String id) {

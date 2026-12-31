@@ -69,10 +69,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
   Scenario: Verify POST /api/admin/plants creates a plant, trims the name and saves the price with two decimals
     Given an admin is authenticated
     And the main category "M2Indoor" exists with the sub-categories "M2Ferns"
-    When the admin sends a POST request to "/api/admin/plants" with the JSON body
-      """
-      {"name": "  M2 New Fern  ", "categoryId": [category M2Ferns], "price": 12.5, "quantity": 20}
-      """
+    When the admin sends a POST request to "/api/admin/plants" with the payload "plant_create_untrimmed_name.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 New Fern | [category M2Ferns] | 12.5 | 20 |
     Then the response status is 201
     And the response is JSON with success flag true
     And the response message is "Plant created successfully"
@@ -83,10 +82,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
   Scenario: Verify POST /api/admin/plants returns 400 when price is 10000.01
     Given an admin is authenticated
     And the main category "M2Indoor" exists with the sub-categories "M2Ferns"
-    When the admin sends a POST request to "/api/admin/plants" with the JSON body
-      """
-      {"name": "M2 Price Max", "categoryId": [category M2Ferns], "price": 10000.01, "quantity": 5}
-      """
+    When the admin sends a POST request to "/api/admin/plants" with the payload "plant_create.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 Price Max | [category M2Ferns] | 10000.01 | 5 |
     Then the response status is 400
     And the response is JSON with success flag false
     And the response message is "Validation failed"
@@ -97,10 +95,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
   Scenario: Verify POST /api/admin/plants returns 400 when a main category is selected
     Given an admin is authenticated
     And the main category "M2Indoor" exists
-    When the admin sends a POST request to "/api/admin/plants" with the JSON body
-      """
-      {"name": "M2 Main Cat", "categoryId": [category M2Indoor], "price": 25.00, "quantity": 5}
-      """
+    When the admin sends a POST request to "/api/admin/plants" with the payload "plant_create.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 Main Cat | [category M2Indoor] | 25.00 | 5 |
     Then the response status is 400
     And the response is JSON with success flag false
     And the response message is "Validation failed"
@@ -114,10 +111,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
     And these plants exist:
       | name    | category | price | quantity |
       | M2 Aloe | M2Cactus | 30.00 | 8        |
-    When the admin sends a POST request to "/api/admin/plants" with the JSON body
-      """
-      {"name": "m2 aloe", "categoryId": [category M2Cactus], "price": 30.00, "quantity": 8}
-      """
+    When the admin sends a POST request to "/api/admin/plants" with the payload "plant_create.json" and the values:
+      | name | categoryId | price | quantity |
+      | m2 aloe | [category M2Cactus] | 30.00 | 8 |
     Then the response status is 409
     And the response is JSON with success flag false
     And the error for field "name" is "Plant name already exists"
@@ -128,10 +124,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
     Given an admin is authenticated
     And a client is authenticated
     And the main category "M2Indoor" exists with the sub-categories "M2Ferns"
-    When the client sends a POST request to "/api/admin/plants" with the JSON body
-      """
-      {"name": "M2 Client Add", "categoryId": [category M2Ferns], "price": 20.00, "quantity": 5}
-      """
+    When the client sends a POST request to "/api/admin/plants" with the payload "plant_create.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 Client Add | [category M2Ferns] | 20.00 | 5 |
     Then the response status is 403
     And the response is JSON with success flag false
     And the response message is "You do not have permission to access this resource"
@@ -144,10 +139,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
     And these plants exist:
       | name       | category | price | quantity |
       | M2 Edit Me | M2Ferns  | 15.00 | 10       |
-    When the admin sends a PUT request to "/api/admin/plants/[plant M2 Edit Me]" with the JSON body
-      """
-      {"name": "M2 Edit Me", "categoryId": [category M2Ferns], "price": 10000.00, "quantity": 0}
-      """
+    When the admin sends a PUT request to "/api/admin/plants/[plant M2 Edit Me]" with the payload "plant_update.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 Edit Me | [category M2Ferns] | 10000.00 | 0 |
     Then the response status is 200
     And the response is JSON with success flag true
     And the response message is "Plant updated successfully"
@@ -162,10 +156,9 @@ Feature: Admin Plant API (Plant Management, SRS v2.2 section 6.4)
     And these plants exist:
       | name        | category | price | quantity |
       | M2 Qty Edit | M2Ferns  | 15.00 | 10       |
-    When the admin sends a PUT request to "/api/admin/plants/[plant M2 Qty Edit]" with the JSON body
-      """
-      {"name": "M2 Qty Edit", "categoryId": [category M2Ferns], "price": 15.00, "quantity": -1}
-      """
+    When the admin sends a PUT request to "/api/admin/plants/[plant M2 Qty Edit]" with the payload "plant_update.json" and the values:
+      | name | categoryId | price | quantity |
+      | M2 Qty Edit | [category M2Ferns] | 15.00 | -1 |
     Then the response status is 400
     And the response is JSON with success flag false
     And the response message is "Validation failed"
