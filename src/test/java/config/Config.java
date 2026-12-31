@@ -46,4 +46,12 @@ public class Config {
     public static String adminPassword() {
         return get("admin.password");
     }
+
+    public static String clientUsername() {
+        return get("client.username");
+    }
+
+    public static String clientPassword() {
+        return get("client.password");
+    }
 }
