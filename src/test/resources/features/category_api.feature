@@ -143,6 +143,6 @@ Feature: Admin Category Management API
   @api @TC_CAT_API_17
   Scenario: Reject accessing categories API with client token
     Given a client is authenticated
-    When the admin requests the category list
+    When the client requests the category list
     Then the response status is 403
     And the response message is "You do not have permission to access this resource"

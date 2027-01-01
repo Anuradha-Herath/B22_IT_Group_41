@@ -5,7 +5,7 @@ import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-import support.PayloadLoader;
+import support.Payloads;
 
 import java.util.Map;
 
@@ -20,7 +20,7 @@ public class CategoryApi {
     }
 
     public static Response loginAsAdmin(String username, String password) {
-        String body = PayloadLoader.load("payloads/login.json",
+        String body = Payloads.load("login.json",
                 Map.of("username", username, "password", password));
         return RestAssured.given()
                 .baseUri(Config.baseUrl())
@@ -30,7 +30,7 @@ public class CategoryApi {
     }
 
     public static Response loginAsClient(String username, String password) {
-        String body = PayloadLoader.load("payloads/login.json",
+        String body = Payloads.load("login.json",
                 Map.of("username", username, "password", password));
         return RestAssured.given()
                 .baseUri(Config.baseUrl())
@@ -40,7 +40,7 @@ public class CategoryApi {
     }
 
     public static String categoryPayload(String name, String parentId) {
-        return PayloadLoader.load("payloads/category.json",
+        return Payloads.load("category.json",
                 Map.of("name", name, "parentId", parentId == null ? "null" : parentId));
     }
 

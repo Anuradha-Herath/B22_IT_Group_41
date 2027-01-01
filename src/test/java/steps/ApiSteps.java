@@ -36,7 +36,7 @@ public class ApiSteps {
         if (res.getStatusCode() != 200) {
             throw new IllegalStateException("Client login failed with status " + res.getStatusCode());
         }
-        ctx.token = res.jsonPath().getString("data.token");
+        ctx.clientToken = res.jsonPath().getString("data.token");
     }
 
     @Given("no authentication token is provided")
@@ -71,6 +71,11 @@ public class ApiSteps {
     @When("the admin requests the category list")
     public void requestCategoryList() {
         ctx.response = CategoryApi.getCategories(ctx.token, "");
+    }
+
+    @When("the client requests the category list")
+    public void clientRequestsCategoryList() {
+        ctx.response = CategoryApi.getCategories(ctx.clientToken, "");
     }
 
     @When("the admin requests the category list with query {string}")

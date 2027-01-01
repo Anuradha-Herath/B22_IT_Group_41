@@ -10,6 +10,7 @@ import java.util.Map;
 
 public class TestContext {
     public String token;
+    public String clientToken;
     public Response response;
     public WebDriver driver;
     public final Deque<String> createdCategoryIds = new ArrayDeque<>();
