@@ -128,7 +128,7 @@ Feature: Admin Sales API
   Scenario: Delete a sale and restore the sold quantity to stock
     Given an admin is authenticated
     And a sales plant "M4 Delete Sale API" priced "9.00" with stock 10 exists
-    And the plant "M4 Delete Sale API" has a sale of 4 recorded
+    And the admin records a sale of 4 for the sales plant "M4 Delete Sale API"
     When the admin deletes the sale recorded for the sales plant "M4 Delete Sale API"
     Then the response status is 200
     And the response message is "Sale deleted successfully"

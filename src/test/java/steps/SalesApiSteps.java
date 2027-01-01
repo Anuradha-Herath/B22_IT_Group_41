@@ -64,11 +64,6 @@ public class SalesApiSteps {
         }
     }
 
-    @And("the plant {string} has a sale of {int} recorded")
-    public void thePlantHasASaleRecorded(String plantName, int quantity) {
-        recordSale(plantName, quantity);
-    }
-
     @When("the admin requests the sales list")
     public void adminRequestsSalesList() {
         ctx.response = SalesApi.getSales(ctx.token, "");
