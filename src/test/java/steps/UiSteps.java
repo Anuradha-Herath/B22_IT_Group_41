@@ -34,7 +34,9 @@ public class UiSteps {
 
     @Then("the page address is {string}")
     public void pageAddressIs(String path) {
-        assertEquals(Config.baseUrl() + path, new CategoryPage(ctx.driver).getCurrentUrl());
+        String expected = Config.baseUrl() + path;
+        CategoryPage page = new CategoryPage(ctx.driver);
+        assertEquals(expected, page.settle(page::getCurrentUrl, expected::equals));
     }
 
     @Then("the alert message {string} is displayed")
