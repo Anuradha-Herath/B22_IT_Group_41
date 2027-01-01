@@ -1,0 +1,321 @@
+package steps;
+
+import api.PlantApi;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import io.restassured.response.Response;
+import pages.PlantPage;
+import pages.SalesPage;
+import support.Payloads;
+import support.PlantContext;
+import support.TestContext;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class SalesUiSteps {
+    private final TestContext ctx;
+    private final PlantContext plants;
+    private List<String> firstPageRows = List.of();
+
+    public SalesUiSteps(TestContext ctx, PlantContext plants) {
+        this.ctx = ctx;
+        this.plants = plants;
+    }
+
+    private SalesPage page() {
+        return new SalesPage(ctx.driver);
+    }
+
+    @When("the visitor opens the Sales page")
+    public void visitorOpensSalesPage() {
+        page().open("/admin/sales");
+    }
+
+    @And("the visitor opens the New Sale page")
+    public void visitorOpensNewSalePage() {
+        page().open("/admin/sales/new");
+    }
+
+    @When("the admin opens the Sales page")
+    public void adminOpensSalesPage() {
+        page().open("/admin/sales");
+    }
+
+    @When("the admin chooses Sell Plant")
+    public void adminChoosesSellPlant() {
+        page().clickSellPlant();
+    }
+
+    @When("the admin opens the Sell Plant page")
+    public void adminOpensSellPlantPage() {
+        page().open("/admin/sales/new");
+    }
+
+    @And("the admin opens the next sales page")
+    public void adminOpensNextSalesPage() {
+        firstPageRows = page().rowSignatures();
+        page().openNextPage();
+    }
+
+    @And("the admin selects plant {string} for sale")
+    public void adminSelectsPlantForSale(String plantName) {
+        page().selectPlant(plantName);
+    }
+
+    @And("the admin enters sale quantity {string}")
+    public void adminEntersSaleQuantity(String quantity) {
+        page().enterQuantity(quantity);
+    }
+
+    @And("the admin clicks Sell")
+    public void adminClicksSell() {
+        page().clickSell();
+    }
+
+    @And("the admin cancels the sale form")
+    public void adminCancelsSaleForm() {
+        page().clickCancel();
+    }
+
+    @And("the admin chooses to delete the sale of plant {string}")
+    public void adminChoosesToDeleteSale(String plantName) {
+        page().clickDeleteOn(plantName);
+    }
+
+    @And("the admin cancels deleting the sale")
+    public void adminCancelsDeletingSale() {
+        page().cancelDeletion();
+    }
+
+    @And("the plant {string} has an Admin sale of quantity {int}")
+    public void plantHasAdminSale(String plantName, int quantity) {
+        recordSale(plantName, quantity);
+    }
+
+    @And("{int} uniquely named paging plants each have one Admin sale")
+    public void pagingPlantsHaveOneSaleEach(int count) {
+        String categoryId = plants.resolve("[category M4Ferns]");
+        for (int i = 1; i <= count; i++) {
+            String name = i == 1 ? "M4 Paging" : String.format("M4 Paging %02d", i);
+            String plantBody = Payloads.load("plant_create.json", Map.of(
+                    "name", name,
+                    "categoryId", categoryId,
+                    "price", "5.00",
+                    "quantity", "50"));
+            Response created = PlantApi.createPlant(plants.setupToken, plantBody);
+            assertEquals(201, created.getStatusCode(),
+                    "Precondition failed: could not create paging plant " + name + ". " + created.asString());
+            plants.plantIds.put(name, created.jsonPath().getString("data.id"));
+            recordSale(name, 1);
+        }
+    }
+
+    @Then("the sales page has columns {string}")
+    public void salesPageHasColumns(String columns) {
+        List<String> expected = List.of(columns.split(", ")).stream().map(String::trim).toList();
+        assertEquals(expected, page().settle(page()::tableColumns, expected::equals));
+    }
+
+    @And("the sales page does not display sale data")
+    public void salesPageDoesNotDisplaySaleData() {
+        assertFalse(page().salesTableDisplayed(), "Sales data should not be displayed to a visitor");
+    }
+
+    @And("the Sell Plant form is not displayed")
+    public void sellPlantFormIsNotDisplayed() {
+        assertFalse(page().formDisplayed(), "Sell Plant form should not be displayed");
+    }
+
+    @And("the sales list shows {string} with quantity {string} and total {string}")
+    public void salesListShowsRow(String plantName, String quantity, String total) {
+        assertEquals(quantity, page().settle(() -> page().saleRowQuantity(plantName), quantity::equals));
+        assertEquals(total, page().settle(() -> page().saleRowTotal(plantName), total::equals));
+    }
+
+    @And("the sale for {string} shows a Sri Lanka date and the Admin badge")
+    public void saleShowsLocalDateAndAdminBadge(String plantName) {
+        String date = page().settle(() -> page().saleRowDate(plantName), value -> !value.isEmpty());
+        Response response = PlantApi.getSales(plants.setupToken);
+        assertEquals(200, response.getStatusCode(), "Could not read the recorded sale timestamp");
+        List<Map<String, Object>> rows = response.jsonPath().getList("data.content");
+        Optional<Map<String, Object>> sale = rows.stream()
+                .filter(row -> plantName.equals(String.valueOf(row.get("plantName"))))
+                .findFirst();
+        assertTrue(sale.isPresent(), "Could not find sale data for " + plantName);
+        String utcDate = String.valueOf(sale.orElseThrow().get("soldDate"));
+        String expectedDate = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ENGLISH)
+                .withZone(ZoneId.of("Asia/Colombo"))
+                .format(Instant.parse(utcDate));
+        assertEquals(expectedDate, date, "Sold date should be rendered in Sri Lanka time");
+        assertEquals("Admin", page().saleRowCustomerBadge(plantName));
+        assertTrue(page().saleRowCustomerBadgeClass(plantName).contains("badge"),
+                "Expected the Admin customer label to use a badge");
+        assertEquals("rgb(108, 117, 125)", page().saleRowCustomerBadgeBackground(plantName),
+                "The Admin badge should have the standard gray background");
+    }
+
+    @Then("page one of sales shows 10 rows with a summary for at least 11 sales")
+    public void pageOneShowsTenRowsAndSummary() {
+        assertEquals(10, page().settle(page()::rowCount, count -> count == 10));
+        String summary = page().settle(page()::summaryText, text -> text.startsWith("Showing 1–10 of "));
+        assertTrue(summary.matches("Showing 1–10 of \\d+ sales"), "Unexpected summary: " + summary);
+        int total = Integer.parseInt(summary.replaceAll("^Showing 1–10 of (\\d+) sales$", "$1"));
+        assertTrue(total >= 11, "Expected at least 11 sales, got " + total);
+    }
+
+    @And("the next sales page has rows without repeating page one")
+    public void nextSalesPageHasNoRepeatedRows() {
+        List<String> nextRows = page().settle(page()::rowSignatures,
+                rows -> !rows.isEmpty() && !rows.equals(firstPageRows));
+        assertFalse(nextRows.stream().anyMatch(firstPageRows::contains),
+                "A sale row was repeated across pages: " + nextRows);
+    }
+
+    @And("the Sell Plant form is displayed with its Sales breadcrumb and controls")
+    public void sellPlantFormIsDisplayedWithControls() {
+        assertTrue(page().formDisplayed(), "Sell Plant form was not displayed");
+        assertTrue(page().buttonDisplayed("Sell"), "Sell button was not displayed");
+        assertTrue(page().buttonDisplayed("Cancel"), "Cancel button was not displayed");
+        assertEquals(List.of("Sales"), page().settle(page()::breadcrumbs, List.of("Sales")::equals));
+        assertEquals("Select a plant", page().settle(() -> page().plantOptions().get(0), "Select a plant"::equals));
+        assertEquals("", page().settle(page()::quantityValue, String::isEmpty));
+    }
+
+    @And("the Plant dropdown includes {string} and excludes {string}")
+    public void plantDropdownIncludesAndExcludes(String included, String excluded) {
+        List<String> options = page().settle(page()::plantOptions, values -> values.stream().anyMatch(v -> v.startsWith(included + " (Stock: ")));
+        assertTrue(options.stream().anyMatch(value -> value.startsWith(included + " (Stock: ")), "Missing " + included + " in " + options);
+        assertFalse(options.stream().anyMatch(value -> value.startsWith(excluded + " (Stock: ")), "Unexpected " + excluded + " in " + options);
+    }
+
+    @And("the Sell Plant options list {string} before {string}")
+    public void sellPlantOptionsListOrder(String first, String second) {
+        List<String> options = page().plantOptions();
+        int firstIndex = optionIndex(options, first);
+        int secondIndex = optionIndex(options, second);
+        assertTrue(firstIndex >= 0 && secondIndex >= 0 && firstIndex < secondIndex,
+                "Expected " + first + " before " + second + " in " + options);
+    }
+
+    @And("the sales list does not include {string}")
+    public void salesListDoesNotInclude(String plantName) {
+        assertFalse(page().settle(() -> page().saleIsListed(plantName), listed -> !listed),
+                "Unexpected sale row for " + plantName);
+    }
+
+    @And("no new sale was created")
+    public void noNewSaleWasCreated() {
+        Response response = PlantApi.getSales(plants.setupToken);
+        assertEquals(200, response.getStatusCode(), "Could not verify sales after rejected form submission");
+        List<Map<String, Object>> rows = response.jsonPath().getList("data.content");
+        assertTrue(rows.stream().allMatch(row -> plants.existingSales.contains(String.valueOf(row.get("id")))),
+                "A new sale was created after the form submission");
+    }
+
+    @And("the sale delete dialog asks about {string} and promises stock restoration")
+    public void saleDeleteDialogAsksAboutAndPromisesRestoration(String plantName) {
+        String text = page().settle(page()::dialogText,
+                value -> value.contains("Are you sure you want to delete the sale of")
+                        && value.contains(plantName) && value.contains("The quantity will be returned to stock."));
+        assertTrue(text.contains("Are you sure you want to delete the sale of")
+                        && text.contains(plantName)
+                        && text.contains("The quantity will be returned to stock.")
+                        && text.contains("Cancel") && text.contains("Delete"),
+                "Unexpected confirmation dialog: " + text);
+    }
+
+    @And("the sale delete dialog is closed")
+    public void saleDeleteDialogIsClosed() {
+        assertFalse(page().settle(page()::dialogVisible, visible -> !visible), "Sale delete dialog is still open");
+    }
+
+    @And("the sale row for {string} is not displayed")
+    public void saleRowIsNotDisplayed(String plantName) {
+        assertFalse(page().settle(() -> page().saleIsListed(plantName), listed -> !listed),
+                "Sale row for " + plantName + " is still displayed");
+    }
+
+    @And("the admin changes the selected sale plant to {string}")
+    public void adminChangesSelectedSalePlant(String plantName) {
+        page().selectPlant(plantName);
+    }
+
+    @And("the quantity validation message is cleared")
+    public void quantityValidationMessageIsCleared() {
+        assertEquals("", page().settle(() -> page().fieldError("Quantity"), String::isEmpty));
+        assertFalse(page().quantityHasInvalidStyle(), "Quantity field still has invalid styling");
+    }
+
+    @And("the sale total summary is {string}")
+    public void saleTotalSummaryIs(String expected) {
+        assertEquals(expected, page().settle(page()::totalSummary, expected::equals));
+    }
+
+    @Then("the sales form shows these errors:")
+    public void salesFormShowsErrors(io.cucumber.datatable.DataTable table) {
+        for (Map<String, String> row : table.asMaps()) {
+            String field = row.get("field");
+            String expected = row.get("message");
+            assertEquals(expected, page().settle(() -> page().fieldError(field), expected::equals), "Error below " + field);
+            if (field.equals("Quantity")) {
+                assertTrue(page().quantityErrorIsRed(), "The Quantity error should be red");
+            }
+        }
+    }
+
+    @And("the quantity field shows red error {string}")
+    public void quantityFieldShowsRedError(String expected) {
+        assertEquals(expected, page().settle(() -> page().fieldError("Quantity"), expected::equals));
+        assertTrue(page().quantityErrorIsRed(), "The Quantity error should be red");
+    }
+
+    @And("the admin checks plant {string} stock is {int}")
+    public void adminChecksPlantStock(String plantName, int quantity) {
+        PlantPage plantPage = new PlantPage(ctx.driver);
+        plantPage.open("/admin/plants");
+        plantPage.searchFor(plantName);
+        assertEquals(String.valueOf(quantity), plantPage.settle(() -> plantPage.rowQuantity(plantName),
+                value -> value.equals(String.valueOf(quantity))));
+    }
+
+    @And("no success alert is displayed")
+    public void noSuccessAlertIsDisplayed() {
+        assertEquals("", page().alertMessage());
+    }
+
+    @And("the Plant dropdown no longer includes {string}")
+    public void plantDropdownNoLongerIncludes(String plantName) {
+        List<String> options = page().settle(page()::plantOptions, values -> !values.isEmpty());
+        assertFalse(options.stream().anyMatch(value -> value.startsWith(plantName + " (Stock: ")),
+                plantName + " should not be available in the Sell Plant dropdown: " + options);
+    }
+
+    private void recordSale(String plantName, int quantity) {
+        String plantId = plants.resolve("[plant " + plantName + "]");
+        String body = Payloads.load("sale_create.json",
+                Map.of("plantId", plantId, "quantity", String.valueOf(quantity)));
+        Response sale = PlantApi.createSale(plants.setupToken, body);
+        assertEquals(201, sale.getStatusCode(),
+                "Precondition failed: could not record sale for " + plantName + ". " + sale.asString());
+    }
+
+    private int optionIndex(List<String> options, String plantName) {
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).startsWith(plantName + " (Stock: ")) {
+                return i;
+            }
+        }
+        return -1;
+    }
+}
