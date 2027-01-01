@@ -21,7 +21,6 @@ public class PlantContext {
 
     /** Admin token used by hooks and look-ups, so cleanup works even when a scenario never logs in. */
     public String setupToken;
-    public String clientToken;
 
     public final Map<String, String> plantIds = new HashMap<>();
     public final Map<String, String> categoryIds = new HashMap<>();

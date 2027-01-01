@@ -41,13 +41,6 @@ public class PlantApiSteps {
 
     // ------------------------------------------------------------------ Given / And: authentication and test data
 
-    @And("a client is authenticated")
-    public void aClientIsAuthenticated() {
-        Response login = PlantApi.loginAsClient(Config.clientUsername(), Config.clientPassword());
-        assertEquals(200, login.getStatusCode(), "Client login failed");
-        plants.clientToken = login.jsonPath().getString("data.token");
-    }
-
     @And("the main category {string} exists")
     public void theMainCategoryExists(String name) {
         ensureCategory(name, null);
@@ -235,7 +228,7 @@ public class PlantApiSteps {
     // ------------------------------------------------------------------ helpers (not step definitions)
 
     private void send(String role, String method, String path, String body) {
-        String token = role.equals("client") ? plants.clientToken : ctx.token;
+        String token = role.equals("client") ? ctx.clientToken : ctx.token;
         ctx.response = PlantApi.send(token, method, plants.resolve(path), body);
     }
 
