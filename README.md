@@ -71,3 +71,10 @@ CI/CD is managed with **Jenkins** using the root `Jenkinsfile` (do **not** use G
 - Keep commits small with clear messages, and open a Pull Request for a teammate to review before merging into `main`.
 - **Do not delete branches after merging** — keep all branches in the repository.
 - Never commit `target/`, IDE files, or real secrets.
+
+## Plant Management module (feature/plant-management)
+
+- Features: `plants_api.feature` (15 scenarios) and `plants_ui.feature` (15 scenarios), tagged `@plants` and with the test case ID (`@TC_API_PL_001`, `@TC_UI_PA_012`, ...).
+- Code: `api/PlantApi`, `pages/PlantPage`, `steps/PlantApiSteps`, `steps/PlantUiSteps`, `hooks/PlantHooks` (data snapshot and cleanup) and `support/PlantContext`. The shared `Config`, `Hooks`, `ApiSteps`, `UiSteps`, `LoginPage` and `TestContext` are reused; the only shared change is the client credentials in `Config` / `config.properties`.
+- Run only this module: `mvn test "-Dcucumber.filter.tags=@plants"`.
+- Three scenarios are tagged `@known-bug` because they fail on purpose against real application defects (the SRS assertion is kept): `@BUG_001` price 0 accepted (`TC_UI_PA_012`), `@BUG_002` page 2 of the plant list skips records (`TC_UI_PL_005`), `@BUG_003` Low badge shown at quantity 5 (`TC_UI_PL_002`).
