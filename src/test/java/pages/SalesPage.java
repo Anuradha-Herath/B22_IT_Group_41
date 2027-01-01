@@ -83,7 +83,13 @@ public class SalesPage {
         clickWhenStable(() -> driver.findElement(cancelButton));
     }
 
-    public void clickDeleteOn(String plantName) {
+    public void submitSale(String plantName, String quantity) {
+        selectPlant(plantName);
+        enterQuantity(quantity);
+        clickSell();
+    }
+
+    public void clickDeleteSaleFor(String plantName) {
         clickWhenStable(() -> driver.findElement(rowOf(plantName)).findElement(By.cssSelector(".btn-delete")));
     }
 

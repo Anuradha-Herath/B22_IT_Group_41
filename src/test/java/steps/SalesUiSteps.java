@@ -1,6 +1,7 @@
 package steps;
 
 import api.PlantApi;
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -27,6 +28,14 @@ public class SalesUiSteps {
     private final TestContext ctx;
     private final PlantContext plants;
     private List<String> firstPageRows = List.of();
+    private int firstPageRowCount;
+    private String firstPageSummary = "";
+    private String capturedDialogText = "";
+    private String capturedQuantityError = "";
+    private boolean capturedQuantityErrorIsRed;
+    private String capturedClearedError = "";
+    private boolean capturedClearedInvalidStyle;
+    private String capturedTotalSummary = "";
 
     public SalesUiSteps(TestContext ctx, PlantContext plants) {
         this.ctx = ctx;
@@ -37,19 +46,14 @@ public class SalesUiSteps {
         return new SalesPage(ctx.driver);
     }
 
-    @When("the visitor opens the Sales page")
-    public void visitorOpensSalesPage() {
-        page().open("/admin/sales");
-    }
-
-    @And("the visitor opens the New Sale page")
-    public void visitorOpensNewSalePage() {
-        page().open("/admin/sales/new");
-    }
-
-    @When("the admin opens the Sales page")
-    public void adminOpensSalesPage() {
-        page().open("/admin/sales");
+    @When("the {word} opens the {string} page")
+    public void openSalesAppPage(String actor, String pageName) {
+        String path = switch (pageName) {
+            case "Sales" -> "/admin/sales";
+            case "Sell Plant" -> "/admin/sales/new";
+            default -> throw new IllegalArgumentException("Unknown sales page: " + pageName);
+        };
+        page().open(path);
     }
 
     @When("the admin chooses Sell Plant")
@@ -57,45 +61,56 @@ public class SalesUiSteps {
         page().clickSellPlant();
     }
 
-    @When("the admin opens the Sell Plant page")
-    public void adminOpensSellPlantPage() {
-        page().open("/admin/sales/new");
-    }
-
-    @And("the admin opens the next sales page")
+    @When("the admin opens the next sales page")
     public void adminOpensNextSalesPage() {
+        firstPageRowCount = page().settle(page()::rowCount, count -> count == 10);
+        firstPageSummary = page().settle(page()::summaryText, text -> text.startsWith("Showing 1–10 of "));
         firstPageRows = page().rowSignatures();
         page().openNextPage();
     }
 
-    @And("the admin selects plant {string} for sale")
-    public void adminSelectsPlantForSale(String plantName) {
-        page().selectPlant(plantName);
+    @When("the admin submits a sale for {string} with quantity {string}")
+    public void adminSubmitsSale(String plantName, String quantity) {
+        page().submitSale(plantName, quantity);
     }
 
-    @And("the admin enters sale quantity {string}")
-    public void adminEntersSaleQuantity(String quantity) {
-        page().enterQuantity(quantity);
-    }
-
-    @And("the admin clicks Sell")
-    public void adminClicksSell() {
+    @When("the admin submits an empty sale form")
+    public void adminSubmitsEmptySaleForm() {
         page().clickSell();
     }
 
-    @And("the admin cancels the sale form")
-    public void adminCancelsSaleForm() {
+    @When("the admin cancels a new sale for {string} with quantity {string}")
+    public void adminCancelsNewSale(String plantName, String quantity) {
+        page().selectPlant(plantName);
+        page().enterQuantity(quantity);
         page().clickCancel();
     }
 
-    @And("the admin chooses to delete the sale of plant {string}")
-    public void adminChoosesToDeleteSale(String plantName) {
-        page().clickDeleteOn(plantName);
+    @When("the admin cancels deleting the sale of plant {string}")
+    public void adminCancelsDeletingSale(String plantName) {
+        page().clickDeleteSaleFor(plantName);
+        capturedDialogText = captureDeleteDialogText(plantName);
+        page().cancelDeletion();
     }
 
-    @And("the admin cancels deleting the sale")
-    public void adminCancelsDeletingSale() {
-        page().cancelDeletion();
+    @When("the admin confirms deleting the sale of plant {string}")
+    public void adminConfirmsDeletingSale(String plantName) {
+        page().clickDeleteSaleFor(plantName);
+        capturedDialogText = captureDeleteDialogText(plantName);
+        page().confirmDeletion();
+    }
+
+    @When("the admin submits an over-stock sale of {string} with quantity {string} and corrects it to {string} with quantity {string}")
+    public void adminCorrectsOverStockSale(String badPlant, String badQty, String goodPlant, String goodQty) {
+        page().submitSale(badPlant, badQty);
+        capturedQuantityError = page().settle(() -> page().fieldError("Quantity"), value -> !value.isEmpty());
+        capturedQuantityErrorIsRed = page().quantityErrorIsRed();
+        page().selectPlant(goodPlant);
+        page().enterQuantity(goodQty);
+        capturedClearedError = page().settle(() -> page().fieldError("Quantity"), String::isEmpty);
+        capturedClearedInvalidStyle = page().quantityHasInvalidStyle();
+        capturedTotalSummary = page().settle(page()::totalSummary, value -> !value.isEmpty());
+        page().clickSell();
     }
 
     @And("the plant {string} has an Admin sale of quantity {int}")
@@ -165,12 +180,11 @@ public class SalesUiSteps {
                 "The Admin badge should have the standard gray background");
     }
 
-    @Then("page one of sales shows 10 rows with a summary for at least 11 sales")
-    public void pageOneShowsTenRowsAndSummary() {
-        assertEquals(10, page().settle(page()::rowCount, count -> count == 10));
-        String summary = page().settle(page()::summaryText, text -> text.startsWith("Showing 1–10 of "));
-        assertTrue(summary.matches("Showing 1–10 of \\d+ sales"), "Unexpected summary: " + summary);
-        int total = Integer.parseInt(summary.replaceAll("^Showing 1–10 of (\\d+) sales$", "$1"));
+    @Then("page one of sales showed 10 rows with a summary for at least 11 sales")
+    public void pageOneShowedTenRowsAndSummary() {
+        assertEquals(10, firstPageRowCount);
+        assertTrue(firstPageSummary.matches("Showing 1–10 of \\d+ sales"), "Unexpected summary: " + firstPageSummary);
+        int total = Integer.parseInt(firstPageSummary.replaceAll("^Showing 1–10 of (\\d+) sales$", "$1"));
         assertTrue(total >= 11, "Expected at least 11 sales, got " + total);
     }
 
@@ -210,6 +224,9 @@ public class SalesUiSteps {
 
     @And("the sales list does not include {string}")
     public void salesListDoesNotInclude(String plantName) {
+        if (!"/admin/sales".equals(page().currentPath())) {
+            page().open("/admin/sales");
+        }
         assertFalse(page().settle(() -> page().saleIsListed(plantName), listed -> !listed),
                 "Unexpected sale row for " + plantName);
     }
@@ -223,16 +240,13 @@ public class SalesUiSteps {
                 "A new sale was created after the form submission");
     }
 
-    @And("the sale delete dialog asks about {string} and promises stock restoration")
-    public void saleDeleteDialogAsksAboutAndPromisesRestoration(String plantName) {
-        String text = page().settle(page()::dialogText,
-                value -> value.contains("Are you sure you want to delete the sale of")
-                        && value.contains(plantName) && value.contains("The quantity will be returned to stock."));
-        assertTrue(text.contains("Are you sure you want to delete the sale of")
-                        && text.contains(plantName)
-                        && text.contains("The quantity will be returned to stock.")
-                        && text.contains("Cancel") && text.contains("Delete"),
-                "Unexpected confirmation dialog: " + text);
+    @Then("the sale delete dialog asked about {string} and promised stock restoration")
+    public void saleDeleteDialogAskedAboutAndPromisedRestoration(String plantName) {
+        assertTrue(capturedDialogText.contains("Are you sure you want to delete the sale of")
+                        && capturedDialogText.contains(plantName)
+                        && capturedDialogText.contains("The quantity will be returned to stock.")
+                        && capturedDialogText.contains("Cancel") && capturedDialogText.contains("Delete"),
+                "Unexpected confirmation dialog: " + capturedDialogText);
     }
 
     @And("the sale delete dialog is closed")
@@ -240,30 +254,25 @@ public class SalesUiSteps {
         assertFalse(page().settle(page()::dialogVisible, visible -> !visible), "Sale delete dialog is still open");
     }
 
-    @And("the sale row for {string} is not displayed")
-    public void saleRowIsNotDisplayed(String plantName) {
-        assertFalse(page().settle(() -> page().saleIsListed(plantName), listed -> !listed),
-                "Sale row for " + plantName + " is still displayed");
+    @Then("the captured quantity field showed red error {string}")
+    public void capturedQuantityFieldShowedRedError(String expected) {
+        assertEquals(expected, capturedQuantityError);
+        assertTrue(capturedQuantityErrorIsRed, "The Quantity error should be red");
     }
 
-    @And("the admin changes the selected sale plant to {string}")
-    public void adminChangesSelectedSalePlant(String plantName) {
-        page().selectPlant(plantName);
+    @And("the quantity validation message was cleared")
+    public void quantityValidationMessageWasCleared() {
+        assertEquals("", capturedClearedError);
+        assertFalse(capturedClearedInvalidStyle, "Quantity field still has invalid styling");
     }
 
-    @And("the quantity validation message is cleared")
-    public void quantityValidationMessageIsCleared() {
-        assertEquals("", page().settle(() -> page().fieldError("Quantity"), String::isEmpty));
-        assertFalse(page().quantityHasInvalidStyle(), "Quantity field still has invalid styling");
-    }
-
-    @And("the sale total summary is {string}")
-    public void saleTotalSummaryIs(String expected) {
-        assertEquals(expected, page().settle(page()::totalSummary, expected::equals));
+    @And("the captured sale total summary was {string}")
+    public void capturedSaleTotalSummaryWas(String expected) {
+        assertEquals(expected, capturedTotalSummary);
     }
 
     @Then("the sales form shows these errors:")
-    public void salesFormShowsErrors(io.cucumber.datatable.DataTable table) {
+    public void salesFormShowsErrors(DataTable table) {
         for (Map<String, String> row : table.asMaps()) {
             String field = row.get("field");
             String expected = row.get("message");
@@ -296,9 +305,18 @@ public class SalesUiSteps {
 
     @And("the Plant dropdown no longer includes {string}")
     public void plantDropdownNoLongerIncludes(String plantName) {
+        if (!"/admin/sales/new".equals(page().currentPath())) {
+            page().open("/admin/sales/new");
+        }
         List<String> options = page().settle(page()::plantOptions, values -> !values.isEmpty());
         assertFalse(options.stream().anyMatch(value -> value.startsWith(plantName + " (Stock: ")),
                 plantName + " should not be available in the Sell Plant dropdown: " + options);
+    }
+
+    private String captureDeleteDialogText(String plantName) {
+        return page().settle(page()::dialogText,
+                value -> value.contains("Are you sure you want to delete the sale of")
+                        && value.contains(plantName) && value.contains("The quantity will be returned to stock."));
     }
 
     private void recordSale(String plantName, int quantity) {
