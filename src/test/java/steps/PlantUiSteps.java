@@ -166,10 +166,12 @@ public class PlantUiSteps {
         assertEquals(expected, page().settle(page()::firstCategoryOption, expected::equals));
     }
 
-    @And("the category dropdown groups its options under {string}")
-    public void theCategoryDropdownGroupsItsOptionsUnder(String groups) {
+    @And("the category dropdown groups include {string} in that order")
+    public void theCategoryDropdownGroupsInclude(String groups) {
+        // the app's own seeded categories may also be listed, so only the expected groups are compared, in their order
         List<String> expected = split(groups);
-        assertEquals(expected, page().settle(page()::categoryGroupLabels, expected::equals));
+        List<String> actual = page().settle(() -> ownGroups(expected), expected::equals);
+        assertEquals(expected, actual, "Groups in the category dropdown");
     }
 
     @And("the plant form lists the mandatory fields {string}")
@@ -250,6 +252,10 @@ public class PlantUiSteps {
         PlantPage p = page();
         return p.rowSubCategory(plant) + " | " + p.rowMainCategory(plant) + " | " + p.rowPrice(plant) + " | "
                 + p.rowQuantity(plant) + " | Low badge " + (p.rowHasLowBadge(plant) ? "shown" : "hidden");
+    }
+
+    private List<String> ownGroups(List<String> expected) {
+        return page().categoryGroupLabels().stream().filter(expected::contains).toList();
     }
 
     private List<String> split(String commaSeparated) {
