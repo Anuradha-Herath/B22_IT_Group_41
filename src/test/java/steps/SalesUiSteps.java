@@ -6,6 +6,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
+import org.openqa.selenium.support.Color;
 import pages.PlantPage;
 import pages.SalesPage;
 import support.Payloads;
@@ -169,14 +170,14 @@ public class SalesUiSteps {
                 .findFirst();
         assertTrue(sale.isPresent(), "Could not find sale data for " + plantName);
         String utcDate = String.valueOf(sale.orElseThrow().get("soldDate"));
-        String expectedDate = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ENGLISH)
+        String expectedDate = DateTimeFormatter.ofPattern("dd MMM uuuu, HH:mm", Locale.ENGLISH)
                 .withZone(ZoneId.of("Asia/Colombo"))
                 .format(Instant.parse(utcDate));
         assertEquals(expectedDate, date, "Sold date should be rendered in Sri Lanka time");
         assertEquals("Admin", page().saleRowCustomerBadge(plantName));
         assertTrue(page().saleRowCustomerBadgeClass(plantName).contains("badge"),
                 "Expected the Admin customer label to use a badge");
-        assertEquals("rgb(108, 117, 125)", page().saleRowCustomerBadgeBackground(plantName),
+        assertEquals("rgb(108, 117, 125)", Color.fromString(page().saleRowCustomerBadgeBackground(plantName)).asRgb(),
                 "The Admin badge should have the standard gray background");
     }
 

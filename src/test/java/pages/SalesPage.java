@@ -30,7 +30,7 @@ public class SalesPage {
     private final By tableHeaders = By.cssSelector("#sales-table thead th");
     private final By tableRows = By.cssSelector("#sales-body tr");
     private final By listSummary = By.id("list-summary");
-    private final By addSaleButton = By.cssSelector("[data-testid='add-sale']");
+    private final By addSaleButton = By.xpath("//main//*[self::a or self::button][contains(normalize-space(),'Sell Plant')]");
     private final By plantSelect = By.id("plantId");
     private final By quantityInput = By.id("quantity");
     private final By plantError = By.id("plantId-error");

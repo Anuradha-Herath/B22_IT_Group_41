@@ -42,6 +42,7 @@ Feature: Admin Sales Management UI (SRS v2.2 section 6.5)
   @ui @TC_UI_SL_004
   Scenario: Open the Sell Plant form from the Sales list
     Given the admin is logged in to the Admin App
+    And the admin opens the "Sales" page
     When the admin chooses Sell Plant
     Then the page address is "/admin/sales/new"
     And the Sell Plant form is displayed with its Sales breadcrumb and controls
