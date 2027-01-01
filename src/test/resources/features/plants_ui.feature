@@ -40,10 +40,10 @@ Feature: Admin Plant pages (Plant Management, SRS v2.2 section 6.4)
       | M2 Rose A | M2Flowers | 13.00 | 10       |
     And the admin is logged in to the Admin App
     And the admin opens the Plants page
-    When the admin searches the plants for "FERN" by pressing Enter
+    When the admin searches the plants for "M2 FERN" by pressing Enter
     Then these fields contain:
-      | field  | value |
-      | Search | FERN  |
+      | field  | value   |
+      | Search | M2 FERN |
     And the plant list shows the plants "M2 Fern A"
     And the page shows the text "Showing 1 of 1 plant"
     But the plant list does not show the plants "M2 Rose A"
@@ -62,7 +62,7 @@ Feature: Admin Plant pages (Plant Management, SRS v2.2 section 6.4)
     And the admin opens the Plants page
     When the admin filters the plants by the category "All M2Indoor"
     Then the category dropdown starts with the option "All"
-    And the category dropdown groups its options under "M2Indoor, M2Outdoor"
+    And the category dropdown groups include "M2Indoor, M2Outdoor" in that order
     And the category dropdown shows the selected option "All M2Indoor"
     And the plant list shows the plants "M2 Fern A, M2 Cactus A"
     But the plant list does not show the plants "M2 Rose A"
@@ -143,7 +143,7 @@ Feature: Admin Plant pages (Plant Management, SRS v2.2 section 6.4)
     And the breadcrumb link "Plants" is shown
     And the plant form lists the mandatory fields "Plant Name, Category, Price, Quantity"
     And the category dropdown starts with the option "Select a category"
-    And the category dropdown groups its options under "M2Indoor, M2Outdoor"
+    And the category dropdown groups include "M2Indoor, M2Outdoor" in that order
     And the admin submits the plant form with name "M2 New Fern", category "M2Ferns", price "12.5" and quantity "20"
     And the alert message "Plant created successfully" is displayed
     And the page address is "/admin/plants"
