@@ -110,3 +110,67 @@ Feature: Admin Dashboard and User Management API (SRS v2.2 sections 6.2 and 6.6)
     And the response is JSON with success flag false
     And the response message is "Invalid sortDir value. Allowed: asc, desc"
     And the response has no data
+
+  @api @TC_M1_API_010
+  Scenario: Verify PATCH /api/admin/users/{id}/deactivate deactivates an Active Client user
+    Given an admin is authenticated
+    And the client user "deact_ok" exists with status "ACTIVE"
+    When the admin deactivates the client user "deact_ok"
+    Then the response status is 200
+    And the response is JSON with success flag true
+    And the response message is "User deactivated successfully."
+    And the returned user data matches the client "deact_ok" with status "INACTIVE"
+    And the stored client user "deact_ok" has status "INACTIVE"
+
+  @api @TC_M1_API_011
+  Scenario: Verify PATCH /api/admin/users/{id}/deactivate on an already Inactive Client returns 409 Conflict
+    Given an admin is authenticated
+    And the client user "deact_dup" exists with status "INACTIVE"
+    When the admin deactivates the client user "deact_dup"
+    Then the response status is 409
+    And the response is JSON with success flag false
+    And the response message is "User is already inactive"
+    And the response has no data
+    And the stored client user "deact_dup" has status "INACTIVE"
+
+  @api @TC_M1_API_012
+  Scenario: Verify PATCH /api/admin/users/{id}/deactivate on Admin account (id=1) returns 404 Not Found
+    Given an admin is authenticated
+    When the admin deactivates user id "1"
+    Then the response status is 404
+    And the response is JSON with success flag false
+    And the response message is "User not found"
+    And the response has no data
+
+  @api @TC_M1_API_013
+  Scenario: Verify PATCH /api/admin/users/{id}/activate activates an Inactive Client user
+    Given an admin is authenticated
+    And the client user "act_ok" exists with status "INACTIVE"
+    When the admin activates the client user "act_ok"
+    Then the response status is 200
+    And the response is JSON with success flag true
+    And the response message is "User activated successfully."
+    And the returned user data matches the client "act_ok" with status "ACTIVE"
+    And the stored client user "act_ok" has status "ACTIVE"
+
+  @api @TC_M1_API_014
+  Scenario: Verify PATCH /api/admin/users/{id}/activate on an already Active Client returns 409 Conflict
+    Given an admin is authenticated
+    And the client user "act_dup" exists with status "ACTIVE"
+    When the admin activates the client user "act_dup"
+    Then the response status is 409
+    And the response is JSON with success flag false
+    And the response message is "User is already active"
+    And the response has no data
+    And the stored client user "act_dup" has status "ACTIVE"
+
+  @api @TC_M1_API_015 @known-bug @BUG_DU_01
+  Scenario: Verify deactivated Client's invalidated token is rejected on Admin APIs (/api/admin/dashboard/summary)
+    Given an admin is authenticated
+    And the client user "token_rev" exists with status "ACTIVE"
+    And the client user "token_rev" logs in and stores a session token
+    And the client user "token_rev" has been deactivated by the admin
+    When the client requests the dashboard summary
+    Then the response status is 401
+    And the response is JSON with success flag false
+    And the response message is "Your account is inactive. Please contact support."

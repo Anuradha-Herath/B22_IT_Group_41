@@ -43,7 +43,10 @@ public class DashboardUsersApi {
     }
 
     public static Response registerClient(String jsonBody) {
-        return request(null).contentType(ContentType.JSON).body(jsonBody)
+        return request(null)
+                .header("X-Requested-With", "XMLHttpRequest")
+                .contentType(ContentType.JSON)
+                .body(jsonBody)
                 .post("/api/client/public/auth/register");
     }
 
