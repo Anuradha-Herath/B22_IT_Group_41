@@ -107,9 +107,13 @@ public class ClientProtectedUiPage {
     public void doubleClickConfirmPurchase() {
         WebElement button = wait.until(ExpectedConditions.elementToBeClickable(purchaseButton));
         button.click();
-        List<WebElement> buttons = driver.findElements(purchaseButton);
-        if (!buttons.isEmpty() && buttons.get(0).isEnabled()) {
-            buttons.get(0).click();
+        try {
+            List<WebElement> buttons = driver.findElements(purchaseButton);
+            if (!buttons.isEmpty() && buttons.get(0).isEnabled()) {
+                buttons.get(0).click();
+            }
+        } catch (StaleElementReferenceException ignored) {
+            // The first click already submitted and navigated away.
         }
     }
 
