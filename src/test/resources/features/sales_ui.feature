@@ -2,17 +2,11 @@
 Feature: Admin Sales Management UI (SRS v2.2 section 6.5)
 
   @ui @TC_UI_SL_001
-  Scenario Outline: Redirect visitors from Sales pages to Admin login
+  Scenario: Redirect visitors from both Sales pages to Admin login
     Given the app is running
-    When the visitor opens the "<page>" page
-    Then the page address is "/admin/login"
-    And the sales page does not display sale data
-    And the Sell Plant form is not displayed
-
-    Examples:
-      | page       |
-      | Sales      |
-      | Sell Plant |
+    When the visitor opens both Sales pages
+    Then both Sales pages redirect to "/admin/login"
+    And neither the sales list nor the Sell Plant form is displayed
 
   @ui @TC_UI_SL_002
   Scenario: Display a recorded sale with quantity, total, Sri Lanka date and Admin badge

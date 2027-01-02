@@ -1,6 +1,7 @@
 package steps;
 
 import api.PlantApi;
+import config.Config;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -37,6 +38,10 @@ public class SalesUiSteps {
     private String capturedClearedError = "";
     private boolean capturedClearedInvalidStyle;
     private String capturedTotalSummary = "";
+    private String salesRedirectUrl = "";
+    private String newSaleRedirectUrl = "";
+    private boolean capturedSalesTableDisplayed;
+    private boolean capturedFormDisplayed;
 
     public SalesUiSteps(TestContext ctx, PlantContext plants) {
         this.ctx = ctx;
@@ -45,6 +50,16 @@ public class SalesUiSteps {
 
     private SalesPage page() {
         return new SalesPage(ctx.driver);
+    }
+
+    @When("the visitor opens both Sales pages")
+    public void visitorOpensBothSalesPages() {
+        page().open("/admin/sales");
+        salesRedirectUrl = page().currentUrl();
+        capturedSalesTableDisplayed = page().salesTableDisplayed();
+        page().open("/admin/sales/new");
+        newSaleRedirectUrl = page().currentUrl();
+        capturedFormDisplayed = page().formDisplayed();
     }
 
     @When("the {word} opens the {string} page")
@@ -143,14 +158,16 @@ public class SalesUiSteps {
         assertEquals(expected, page().settle(page()::tableColumns, expected::equals));
     }
 
-    @And("the sales page does not display sale data")
-    public void salesPageDoesNotDisplaySaleData() {
-        assertFalse(page().salesTableDisplayed(), "Sales data should not be displayed to a visitor");
+    @Then("both Sales pages redirect to {string}")
+    public void bothSalesPagesRedirectTo(String path) {
+        assertEquals(Config.baseUrl() + path, salesRedirectUrl);
+        assertEquals(Config.baseUrl() + path, newSaleRedirectUrl);
     }
 
-    @And("the Sell Plant form is not displayed")
-    public void sellPlantFormIsNotDisplayed() {
-        assertFalse(page().formDisplayed(), "Sell Plant form should not be displayed");
+    @And("neither the sales list nor the Sell Plant form is displayed")
+    public void neitherSalesListNorFormIsDisplayed() {
+        assertFalse(capturedSalesTableDisplayed, "Sales data should not be displayed to a visitor");
+        assertFalse(capturedFormDisplayed, "Sell Plant form should not be displayed");
     }
 
     @And("the sales list shows {string} with quantity {string} and total {string}")
