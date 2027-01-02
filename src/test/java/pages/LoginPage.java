@@ -12,10 +12,9 @@ public class LoginPage {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    // shortcut: login selectors are placeholders, verify against the live Admin login DOM before writing full UI tests
-    private final By usernameInput = By.cssSelector("input[type=text]");
-    private final By passwordInput = By.cssSelector("input[type=password]");
-    private final By submitButton = By.cssSelector("button[type=submit]");
+    private final By usernameInput = By.id("username");
+    private final By passwordInput = By.id("password");
+    private final By submitButton = By.id("login-submit");
 
     public LoginPage(WebDriver driver) {
         this.driver = driver;
