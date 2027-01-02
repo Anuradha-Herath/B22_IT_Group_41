@@ -9,11 +9,13 @@ import io.cucumber.java.Before;
 import io.restassured.response.Response;
 import support.SalesApiContext;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SalesApiHooks {
     private final SalesApiContext sales;
@@ -33,14 +35,18 @@ public class SalesApiHooks {
 
     @After(value = "@sales_api", order = 20000)
     public void removeCreatedSalesAndPlants() {
+        if (sales.setupToken == null) return;
+        List<String> failures = new ArrayList<>();
+
         List<Map<String, Object>> currentSales =
                 rows(SalesApi.getSales(sales.setupToken, "size=100"), "sales");
         for (Map<String, Object> row : currentSales) {
             String id = String.valueOf(row.get("id"));
             if (!sales.existingSaleIds.contains(id)) {
                 Response deleted = SalesApi.deleteSale(sales.setupToken, id);
-                assertEquals(200, deleted.getStatusCode(),
-                        "Could not clean up sales test record " + id + ": " + deleted.asString());
+                if (deleted.getStatusCode() != 200) {
+                    failures.add("sale " + id + " (" + deleted.getStatusCode() + "): " + deleted.asString());
+                }
             }
         }
 
@@ -50,10 +56,13 @@ public class SalesApiHooks {
             String id = String.valueOf(row.get("id"));
             if (!sales.existingPlantIds.contains(id)) {
                 Response deleted = PlantApi.deletePlant(sales.setupToken, id);
-                assertEquals(200, deleted.getStatusCode(),
-                        "Could not clean up sales test plant " + id + ": " + deleted.asString());
+                if (deleted.getStatusCode() != 200) {
+                    failures.add("plant " + id + " (" + deleted.getStatusCode() + "): " + deleted.asString());
+                }
             }
         }
+
+        assertTrue(failures.isEmpty(), "Could not clean up sales test records: " + String.join("; ", failures));
     }
 
     private void snapshotIds(Response response, String entity, Set<String> ids) {

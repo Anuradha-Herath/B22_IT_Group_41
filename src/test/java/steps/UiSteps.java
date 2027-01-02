@@ -1,10 +1,12 @@
 package steps;
 
 import config.Config;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import pages.CategoryPage;
+import pages.ConfirmModal;
 import pages.LoginPage;
 import support.TestContext;
 
@@ -42,5 +44,10 @@ public class UiSteps {
     @Then("the alert message {string} is displayed")
     public void alertMessageIsDisplayed(String expected) {
         assertEquals(expected, new CategoryPage(ctx.driver).getAlertMessage());
+    }
+
+    @And("the admin confirms the deletion")
+    public void theAdminConfirmsTheDeletion() {
+        new ConfirmModal(ctx.driver).confirmDeletion();
     }
 }

@@ -81,11 +81,6 @@ public class PlantUiSteps {
         page().clickDeleteOn(plantName);
     }
 
-    @And("the admin confirms the deletion")
-    public void theAdminConfirmsTheDeletion() {
-        page().confirmDeletion();
-    }
-
     @When("the admin chooses to edit the plant {string}")
     public void theAdminChoosesToEditThePlant(String plantName) {
         page().clickEditOn(plantName);
