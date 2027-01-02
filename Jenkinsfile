@@ -16,7 +16,7 @@ pipeline {
 
         stage('Run Automated Tests') {
             steps {
-                bat 'mvn test -Dheadless=true'
+                bat 'mvn clean test -Dheadless=true'
             }
         }
     }
@@ -24,7 +24,9 @@ pipeline {
     post {
         always {
             junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
-            archiveArtifacts artifacts: 'target/cucumber.html', allowEmptyArchive: true
+            allure includeProperties: false,
+                   jdk: '',
+                   results: [[path: 'target/allure-results']]
         }
     }
 }
