@@ -1,6 +1,8 @@
 package steps;
 
+import api.CategoryApi;
 import api.DashboardUsersApi;
+import config.Config;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.When;
@@ -58,6 +60,29 @@ public class DashboardUsersApiSteps {
         }
     }
 
+    @And("the client user {string} logs in and stores a session token")
+    public void theClientUserLogsInAndStoresToken(String alias) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        Response login = CategoryApi.loginAsClient(username, Config.clientPassword());
+        if (login.getStatusCode() != 200) {
+            throw new IllegalStateException("Precondition failed: client login failed for " + username
+                    + " (" + login.getStatusCode() + "): " + login.asString());
+        }
+        String token = login.jsonPath().getString("data.token");
+        users.clientTokens.put(alias, token);
+        ctx.clientToken = token;
+    }
+
+    @And("the client user {string} has been deactivated by the admin")
+    public void theClientUserHasBeenDeactivatedByAdmin(String alias) {
+        String id = users.userIds.get(alias);
+        Response res = DashboardUsersApi.deactivateUser(ctx.token, id);
+        if (res.getStatusCode() != 200) {
+            throw new IllegalStateException("Precondition failed: could not deactivate " + alias
+                    + " (" + res.getStatusCode() + "): " + res.asString());
+        }
+    }
+
     // ------------------------------------------------------------------ When: the single request under test
 
     @When("the {word} requests the dashboard summary")
@@ -73,6 +98,21 @@ public class DashboardUsersApiSteps {
     @When("the admin requests the users list with query {string}")
     public void theAdminRequestsTheUsersListWithQuery(String query) {
         ctx.response = DashboardUsersApi.getUsers(ctx.token, query);
+    }
+
+    @When("the admin deactivates the client user {string}")
+    public void theAdminDeactivatesTheClientUser(String alias) {
+        ctx.response = DashboardUsersApi.deactivateUser(ctx.token, users.userIds.get(alias));
+    }
+
+    @When("the admin deactivates user id {string}")
+    public void theAdminDeactivatesUserId(String userId) {
+        ctx.response = DashboardUsersApi.deactivateUser(ctx.token, userId);
+    }
+
+    @When("the admin activates the client user {string}")
+    public void theAdminActivatesTheClientUser(String alias) {
+        ctx.response = DashboardUsersApi.activateUser(ctx.token, users.userIds.get(alias));
     }
 
     // ------------------------------------------------------------------ Then / And: response checks
@@ -158,6 +198,32 @@ public class DashboardUsersApiSteps {
         List<String> expectedOrder = new ArrayList<>(usernames);
         expectedOrder.sort(String.CASE_INSENSITIVE_ORDER);
         assertEquals(expectedOrder, usernames, "Usernames must be sorted alphabetically ascending");
+    }
+
+    @And("the returned user data matches the client {string} with status {string}")
+    public void theReturnedUserDataMatchesClientWithStatus(String alias, String expectedStatus) {
+        String expectedUsername = DashboardUsersContext.usernameOf(alias);
+        assertEquals(users.userIds.get(alias), ctx.response.jsonPath().getString("data.id"), "data.id");
+        assertEquals(expectedUsername, ctx.response.jsonPath().getString("data.username"), "data.username");
+        assertEquals("CLIENT", ctx.response.jsonPath().getString("data.role"), "data.role");
+        assertEquals(expectedStatus, ctx.response.jsonPath().getString("data.status"), "data.status");
+    }
+
+    @And("the stored client user {string} has status {string}")
+    public void theStoredClientUserHasStatus(String alias, String expectedStatus) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        Response list = DashboardUsersApi.getUsers(users.setupToken, "search=" + username + "&size=100");
+        assertEquals(200, list.getStatusCode(), "Could not verify stored user status");
+        List<Map<String, Object>> rows = list.jsonPath().getList("data.content");
+        Map<String, Object> found = null;
+        for (Map<String, Object> row : rows) {
+            if (username.equals(row.get("username"))) {
+                found = row;
+                break;
+            }
+        }
+        assertNotNull(found, "Stored user " + username + " should exist in /api/admin/users");
+        assertEquals(expectedStatus, String.valueOf(found.get("status")), "Stored status for " + username);
     }
 
     // ------------------------------------------------------------------ helpers (not step definitions)
