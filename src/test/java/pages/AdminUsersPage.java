@@ -72,25 +72,30 @@ public class AdminUsersPage {
     }
 
     public void searchFor(String query) {
+        waitUntilTableLoaded();
         type(searchInput, query);
         clickWhenStable(() -> driver.findElement(searchButton));
     }
 
     public void searchByPressingEnter(String query) {
+        waitUntilTableLoaded();
         type(searchInput, query);
         driver.findElement(searchInput).sendKeys(Keys.ENTER);
     }
 
     public void selectStatusFilter(String optionText) {
+        waitUntilTableLoaded();
         WebElement select = wait.until(ExpectedConditions.visibilityOfElementLocated(statusSelect));
         new Select(select).selectByVisibleText(optionText);
     }
 
     public void clickReset() {
+        waitUntilTableLoaded();
         clickWhenStable(() -> driver.findElement(resetButton));
     }
 
     public void clickColumnSort(String columnLabel) {
+        waitUntilTableLoaded();
         String sortKey = sortKeyByColumn.get(columnLabel);
         if (sortKey == null) {
             throw new IllegalArgumentException("Column is not configured as sortable: " + columnLabel);
@@ -306,6 +311,14 @@ public class AdminUsersPage {
     }
 
     // ------------------------------------------------------------------ private helpers
+
+    private void waitUntilTableLoaded() {
+        By tbody = By.id("users-body");
+        wait.until(d -> {
+            List<WebElement> body = d.findElements(tbody);
+            return !body.isEmpty() && !"Loading…".equals(body.get(0).getText().trim());
+        });
+    }
 
     private void waitForModalReady() {
         wait.until(d -> "1".equals(d.findElement(openDialog).getCssValue("opacity")));

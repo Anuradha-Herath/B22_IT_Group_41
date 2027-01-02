@@ -73,3 +73,71 @@ Feature: Admin Dashboard and User Management UI (SRS v2.2 sections 2.1, 2.3-2.5,
     And the visitor opens the Users page
     And the page address is "/admin/login"
     And the users table is not displayed
+
+  @ui @TC_M1_UI_006
+  Scenario: Verify Users list columns, Sri Lanka date format, badges, summary line, and 10/page pagination
+    Given an admin is authenticated
+    And at least 12 client users exist including an inactive client
+    And the admin is logged in to the Admin App
+    When the admin opens the Users page
+    Then the users table has the columns "Username, Full Name, Email, Registered Date, Status, Action"
+    And the users table shows 10 client rows on page 1 without any Admin account
+    And the users list summary matches page 1 of total client users and pagination is shown
+    And every listed user shows a Sri Lanka registered date, a colored status badge, and no edit or delete actions
+
+  @ui @TC_M1_UI_007
+  Scenario: Verify searching Client users by partial case-insensitive Username or Email and Reset button
+    Given an admin is authenticated
+    And the client user "srch_alice" exists with status "ACTIVE"
+    And the client user "srch_other" exists with status "ACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    When the admin searches the users for "SRCH_ALICE"
+    Then the users search box has placeholder "Username or email"
+    And the URL contains "search=SRCH_ALICE"
+    And the users table lists the client "srch_alice" and excludes "srch_other"
+    And the admin searches the users by pressing Enter for "SRCH_ALICE@M1DU.TEST"
+    And the users table lists the client "srch_alice" and excludes "srch_other"
+    And the admin resets the users filters
+    And the page address is "/admin/users"
+    And the users search box is empty and the status filter shows "All"
+
+  @ui @TC_M1_UI_008
+  Scenario: Verify 'No users found' message and empty summary when search matches zero Client accounts
+    Given the admin is logged in to the Admin App
+    And the admin opens the Users page
+    When the admin searches the users for "nonexistent_m1du_999"
+    Then the users table shows the empty message "No users found" with zero user rows
+    And the list summary is empty
+    And the users pagination is hidden
+
+  @ui @TC_M1_UI_009
+  Scenario: Verify Status filter dropdown applies immediately without clicking Search on /admin/users
+    Given an admin is authenticated
+    And the client user "flt_active" exists with status "ACTIVE"
+    And the client user "flt_inact" exists with status "INACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    When the admin selects "Inactive" in the users Status filter
+    Then the URL contains "status=INACTIVE"
+    And the users table lists the client "flt_inact" and excludes "flt_active"
+    And every listed user has a grey "Inactive" badge and an "Activate" action
+
+  @ui @TC_M1_UI_010
+  Scenario: Verify clicking sortable column headers (Username, Registered Date) toggles sort order and arrow
+    Given an admin is authenticated
+    And the client user "usr_c" exists with status "ACTIVE"
+    And the client user "usr_a" exists with status "ACTIVE"
+    And the client user "usr_b" exists with status "ACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    When the admin clicks the "Username" column header on the Users table
+    Then the "Username" column shows an "ascending" sort arrow and usernames are ordered "ascending"
+    And the page address is "/admin/users?sortBy=username&sortDir=asc"
+    And the admin clicks the "Username" column header on the Users table
+    And the "Username" column shows an "descending" sort arrow and usernames are ordered "descending"
+    And the page address is "/admin/users?sortBy=username"
+    And the admin clicks the "Registered Date" column header on the Users table
+    And the "Registered Date" column shows an "ascending" sort arrow
+    And the page address is "/admin/users?sortDir=asc"
+    And the non-sortable user columns "Full Name, Email, Status, Action" are not clickable
