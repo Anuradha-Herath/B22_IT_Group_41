@@ -29,6 +29,9 @@ public class DashboardUsersContext {
     /** Alias to a Client token captured during the scenario (e.g. before deactivation). */
     public final Map<String, String> clientTokens = new HashMap<>();
 
+    /** Dashboard summary read before the scenario created its own data, used to check the increase. */
+    public Response baselineSummary;
+
     /** Every user whose status the scenario may change; restored to ACTIVE in the @After hook. */
     public final Set<String> touchedUserIds = new LinkedHashSet<>();
 
