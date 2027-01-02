@@ -161,7 +161,13 @@ public class ClientProtectedUiPage {
         wait.until(d -> currentPath().equals("/client/plants"));
     }
 
+    private void waitForPurchasesLoaded() {
+        wait.until(d -> !d.findElements(By.cssSelector("#purchases-body tr td.purchase-plant a.plant-link")).isEmpty()
+                || !d.findElements(By.cssSelector("[data-testid='purchases-empty']")).isEmpty());
+    }
+
     public List<PurchaseRow> purchaseRows() {
+        waitForPurchasesLoaded();
         return driver.findElements(By.cssSelector("#purchases-body tr")).stream().map(row -> {
             List<WebElement> cells = row.findElements(By.cssSelector("td"));
             if (cells.size() < 5) {
@@ -188,13 +194,13 @@ public class ClientProtectedUiPage {
     }
 
     public void sortPurchasesBy(String column) {
-        By heading = By.xpath("//table[@id='purchases-table']//thead//th[normalize-space()='" + column
-                + "' or .//*[normalize-space()='" + column + "']]");
-        WebElement element = wait.until(ExpectedConditions.elementToBeClickable(heading));
+        By sortButton = By.xpath("//table[@id='purchases-table']//thead//th[normalize-space()='" + column
+                + "']//button[contains(@class,'sort-link')]");
+        wait.until(ExpectedConditions.elementToBeClickable(sortButton));
         String previousUrl = driver.getCurrentUrl();
-        clickWhenStable(() -> element);
+        clickWhenStable(() -> driver.findElement(sortButton));
         wait.until(d -> !d.getCurrentUrl().equals(previousUrl));
-        wait.until(d -> purchasesTableDisplayed());
+        waitForPurchasesLoaded();
     }
 
     public void openNextPurchasesPage() {
