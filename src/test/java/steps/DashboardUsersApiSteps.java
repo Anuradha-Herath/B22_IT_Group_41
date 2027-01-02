@@ -9,9 +9,15 @@ import support.DashboardUsersContext;
 import support.TestContext;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Admin Dashboard and User Management API steps (SRS 6.2 and 6.6).
@@ -59,6 +65,16 @@ public class DashboardUsersApiSteps {
         ctx.response = DashboardUsersApi.getDashboardSummary(tokenFor(role));
     }
 
+    @When("the admin requests the users list")
+    public void theAdminRequestsTheUsersList() {
+        ctx.response = DashboardUsersApi.getUsers(ctx.token, "");
+    }
+
+    @When("the admin requests the users list with query {string}")
+    public void theAdminRequestsTheUsersListWithQuery(String query) {
+        ctx.response = DashboardUsersApi.getUsers(ctx.token, query);
+    }
+
     // ------------------------------------------------------------------ Then / And: response checks
 
     @And("the dashboard summary has increased by:")
@@ -78,6 +94,70 @@ public class DashboardUsersApiSteps {
         assertEquals(totalUsers(""), ctx.response.jsonPath().getInt("data.users.total"), "users.total");
         assertEquals(totalUsers("&status=ACTIVE"), ctx.response.jsonPath().getInt("data.users.active"), "users.active");
         assertEquals(totalUsers("&status=INACTIVE"), ctx.response.jsonPath().getInt("data.users.inactive"), "users.inactive");
+    }
+
+    @And("the users list is on page {int} with page size {int}")
+    public void theUsersListIsOnPageWithSize(int expectedPage, int expectedSize) {
+        assertEquals(expectedPage, ctx.response.jsonPath().getInt("data.page"), "data.page");
+        assertEquals(expectedSize, ctx.response.jsonPath().getInt("data.size"), "data.size");
+    }
+
+    @And("the users list contains only CLIENT accounts with UTC timestamps sorted newest first")
+    public void theUsersListContainsOnlyClientsWithUtcTimestampsDesc() {
+        List<Map<String, Object>> rows = ctx.response.jsonPath().getList("data.content");
+        assertNotNull(rows, "data.content should not be null");
+        assertFalse(rows.isEmpty(), "Expected at least one Client account in data.content");
+        assertTrue(rows.size() <= 10, "Default page should return at most 10 rows");
+
+        Instant previous = null;
+        for (Map<String, Object> row : rows) {
+            assertEquals("CLIENT", String.valueOf(row.get("role")), "Admin accounts must not appear in /api/admin/users");
+            assertFalse("admin".equalsIgnoreCase(String.valueOf(row.get("username"))), "Default admin must be excluded");
+
+            String registeredAt = String.valueOf(row.get("registeredAt"));
+            assertTrue(registeredAt.endsWith("Z"), "registeredAt must be UTC ISO-8601 ending with Z: " + registeredAt);
+            Instant current = Instant.parse(registeredAt);
+            if (previous != null) {
+                assertFalse(current.isAfter(previous),
+                        "Users must be sorted by registeredAt descending: " + previous + " followed by " + current);
+            }
+            previous = current;
+        }
+    }
+
+    @And("the users list contains the client {string} with status {string}")
+    public void theUsersListContainsClientWithStatus(String alias, String expectedStatus) {
+        String expectedUsername = DashboardUsersContext.usernameOf(alias);
+        List<Map<String, Object>> rows = ctx.response.jsonPath().getList("data.content");
+        assertNotNull(rows, "data.content should not be null");
+
+        Map<String, Object> match = null;
+        for (Map<String, Object> row : rows) {
+            assertEquals(expectedStatus, String.valueOf(row.get("status")),
+                    "Every returned user must match filtered status " + expectedStatus);
+            if (expectedUsername.equals(row.get("username"))) {
+                match = row;
+            }
+        }
+        assertNotNull(match, "Expected user " + expectedUsername + " in filtered results");
+        assertEquals("CLIENT", String.valueOf(match.get("role")));
+    }
+
+    @And("the users list does not contain the client {string}")
+    public void theUsersListDoesNotContainClient(String alias) {
+        String unexpectedUsername = DashboardUsersContext.usernameOf(alias);
+        List<String> usernames = ctx.response.jsonPath().getList("data.content.username", String.class);
+        assertFalse(usernames.contains(unexpectedUsername),
+                "Filtered users list must not contain " + unexpectedUsername + ": " + usernames);
+    }
+
+    @And("the users list is sorted by username ascending")
+    public void theUsersListIsSortedByUsernameAscending() {
+        List<String> usernames = ctx.response.jsonPath().getList("data.content.username", String.class);
+        assertTrue(usernames.size() >= 3, "Expected at least 3 client users to verify sorting, got: " + usernames);
+        List<String> expectedOrder = new ArrayList<>(usernames);
+        expectedOrder.sort(String.CASE_INSENSITIVE_ORDER);
+        assertEquals(expectedOrder, usernames, "Usernames must be sorted alphabetically ascending");
     }
 
     // ------------------------------------------------------------------ helpers (not step definitions)
