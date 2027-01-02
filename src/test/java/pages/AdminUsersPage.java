@@ -48,6 +48,7 @@ public class AdminUsersPage {
     private final By nextButton = By.xpath("//nav[@id='pagination']//button[normalize-space()='Next']");
     private final By pageAlertText = By.cssSelector("#page-alert .alert-text");
 
+    private final By modalRoot = By.id("confirm-dialog");
     private final By openDialog = By.cssSelector("#confirm-dialog.show");
     private final By openDialogBox = By.cssSelector("#confirm-dialog.show .modal-dialog");
     private final By dialogTitle = By.cssSelector("#confirm-dialog.show #confirm-title");
@@ -111,23 +112,29 @@ public class AdminUsersPage {
     // ------------------------------------------------------------------ user status actions & dialog
 
     public void clickDeactivateOn(String username) {
+        waitUntilTableLoaded();
         clickWhenStable(() -> driver.findElement(rowOf(username)).findElement(By.cssSelector(".btn-deactivate")));
     }
 
     public void clickActivateOn(String username) {
+        waitUntilTableLoaded();
         clickWhenStable(() -> driver.findElement(rowOf(username)).findElement(By.cssSelector(".btn-activate")));
     }
 
     public void confirmDeactivation() {
         waitForModalReady();
+        installFetchTracker();
         WebElement button = wait.until(ExpectedConditions.elementToBeClickable(dialogConfirmButton));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
+        waitForModalHiddenAndNetworkIdle();
     }
 
     public void cancelDeactivation() {
         waitForModalReady();
+        installFetchTracker();
         WebElement button = wait.until(ExpectedConditions.elementToBeClickable(dialogCancelButton));
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
+        waitForModalHiddenAndNetworkIdle();
     }
 
     // ------------------------------------------------------------------ readers
@@ -267,7 +274,7 @@ public class AdminUsersPage {
     }
 
     public boolean dialogVisible() {
-        List<WebElement> dialogs = driver.findElements(openDialog);
+        List<WebElement> dialogs = driver.findElements(modalRoot);
         return !dialogs.isEmpty() && dialogs.get(0).isDisplayed();
     }
 
@@ -326,6 +333,30 @@ public class AdminUsersPage {
             String transform = d.findElement(openDialogBox).getCssValue("transform");
             return "none".equals(transform) || "matrix(1, 0, 0, 1, 0, 0)".equals(transform);
         });
+    }
+
+    private void installFetchTracker() {
+        ((JavascriptExecutor) driver).executeScript(
+                "if (!window.__qaFetchTracked) {"
+                + "  window.__qaFetchTracked = true;"
+                + "  window.__qaPendingFetches = 0;"
+                + "  const orig = window.fetch.bind(window);"
+                + "  window.fetch = (...args) => {"
+                + "    window.__qaPendingFetches++;"
+                + "    return orig(...args).finally(() => { window.__qaPendingFetches--; });"
+                + "  };"
+                + "}"
+        );
+    }
+
+    private void waitForModalHiddenAndNetworkIdle() {
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(modalRoot));
+        ((JavascriptExecutor) driver).executeAsyncScript(
+                "const done = arguments[arguments.length - 1];"
+                + "requestAnimationFrame(() => requestAnimationFrame(done));"
+        );
+        wait.until(d -> Long.valueOf(0L).equals(
+                ((JavascriptExecutor) d).executeScript("return window.__qaPendingFetches || 0;")));
     }
 
     private void type(By locator, String value) {

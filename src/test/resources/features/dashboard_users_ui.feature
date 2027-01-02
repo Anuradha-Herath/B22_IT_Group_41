@@ -141,3 +141,75 @@ Feature: Admin Dashboard and User Management UI (SRS v2.2 sections 2.1, 2.3-2.5,
     And the "Registered Date" column shows an "ascending" sort arrow
     And the page address is "/admin/users?sortDir=asc"
     And the non-sortable user columns "Full Name, Email, Status, Action" are not clickable
+
+  @ui @TC_M1_UI_011
+  Scenario: Verify Deactivating an Active Client user via 'Deactivate user' dialog Confirm button
+    Given an admin is authenticated
+    And the client user "ui_deact" exists with status "ACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    And the admin searches the users for "m1du_ui_deact"
+    When the admin clicks Deactivate on the client user "ui_deact"
+    Then the deactivate user dialog is titled "Deactivate user" and asks about the client "ui_deact"
+    And the admin confirms deactivating the user
+    And the alert message "User deactivated successfully." is displayed
+    And the user row for "ui_deact" shows a "grey" "Inactive" badge and an "Activate" button
+
+  @ui @TC_M1_UI_012 @known-bug @BUG_DU_02
+  Scenario: Verify clicking Cancel on 'Deactivate user' confirmation dialog leaves Client user Active
+    Given an admin is authenticated
+    And the client user "ui_cancel" exists with status "ACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    And the admin searches the users for "m1du_ui_cancel"
+    When the admin clicks Deactivate on the client user "ui_cancel"
+    Then the deactivate user dialog is titled "Deactivate user" and asks about the client "ui_cancel"
+    And the admin cancels deactivating the user
+    And the deactivate user dialog is closed
+    And the user row for "ui_cancel" shows a "green" "Active" badge and a "Deactivate" button
+
+  @ui @TC_M1_UI_013
+  Scenario: Verify Activating an Inactive Client user executes immediately without confirmation prompt
+    Given an admin is authenticated
+    And the client user "ui_act" exists with status "INACTIVE"
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    And the admin searches the users for "m1du_ui_act"
+    When the admin clicks Activate on the client user "ui_act"
+    Then no confirmation dialog is shown on the Users page
+    And the alert message "User activated successfully." is displayed
+    And the user row for "ui_act" shows a "green" "Active" badge and a "Deactivate" button
+    And the admin dismisses the alert banner
+    And the alert banner is dismissed
+
+  @ui @TC_M1_UI_014
+  Scenario: Verify deactivating a logged-in Client ends their Client App session on next page load
+    Given an admin is authenticated
+    And the client user "live_cli" exists with status "ACTIVE"
+    And the client user "live_cli" is logged in to the Client App
+    And the admin is logged in to the Admin App
+    And the admin has deactivated the client user "live_cli" on the Users page
+    When the client opens the My Purchases page
+    Then the client is redirected to "/client/login" with the message "Your account is inactive. Please contact support."
+
+  @ui @plants @TC_M1_UI_015
+  Scenario: Verify reactivated Client can log in with existing password while pre-deactivation session stays invalid
+    Given an admin is authenticated
+    And the main category "M1DURecC" exists with the sub-categories "M1DURecS"
+    And these plants exist:
+      | name           | category | price | quantity |
+      | M1DU Kept Fern | M1DURecS | 30.00 | 5        |
+    And the client user "buyer_rec" exists with status "ACTIVE"
+    And the client user "buyer_rec" has purchased 1 of the plant "M1DU Kept Fern"
+    And the client user "buyer_rec" is logged in to the Client App before being deactivated
+    And the admin is logged in to the Admin App
+    And the admin opens the Users page
+    And the admin searches the users for "m1du_buyer_rec"
+    When the admin clicks Activate on the client user "buyer_rec"
+    Then the alert message "User activated successfully." is displayed
+    And the admin opens the Dashboard page
+    And the dashboard card counts have increased by:
+      | stat         | increase |
+      | Active users | 1        |
+    And the pre-deactivation Client session is rejected when opening My Purchases
+    And the client user "buyer_rec" logs in with their existing password and sees "M1DU Kept Fern" in My Purchases

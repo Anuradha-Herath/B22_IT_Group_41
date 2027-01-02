@@ -11,6 +11,7 @@ import io.cucumber.java.en.When;
 import io.restassured.response.Response;
 import pages.AdminDashboardPage;
 import pages.AdminUsersPage;
+import pages.ClientAppPage;
 import pages.LoginPage;
 import support.DashboardUsersContext;
 import support.Payloads;
@@ -71,6 +72,10 @@ public class DashboardUsersUiSteps {
         return new AdminUsersPage(ctx.driver);
     }
 
+    private ClientAppPage clientPage() {
+        return new ClientAppPage(ctx.driver);
+    }
+
     // ------------------------------------------------------------------ Given / And: API setup for UI tests
 
     @And("the client user {string} has purchased {int} of the plant {string}")
@@ -105,6 +110,41 @@ public class DashboardUsersUiSteps {
         for (int i = 1; current < minTotal && i <= minTotal; i++) {
             users.ensureClient(String.format("pg_%02d", i));
             current = DashboardUsersApi.getUsers(users.setupToken, "size=1").jsonPath().getInt("data.totalElements");
+        }
+    }
+
+    @And("the client user {string} is logged in to the Client App")
+    public void theClientUserIsLoggedInToTheClientApp(String alias) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        clientPage().loginAsClient(username, Config.clientPassword());
+    }
+
+    @And("the client user {string} is logged in to the Client App before being deactivated")
+    public void theClientUserIsLoggedInBeforeBeingDeactivated(String alias) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        clientPage().loginAsClient(username, Config.clientPassword());
+        Response deact = DashboardUsersApi.deactivateUser(users.setupToken, users.userIds.get(alias));
+        if (deact.getStatusCode() != 200) {
+            throw new IllegalStateException("Precondition failed: could not deactivate " + username
+                    + " (" + deact.getStatusCode() + ")");
+        }
+        users.baselineSummary = DashboardUsersApi.getDashboardSummary(users.setupToken);
+        if (users.baselineSummary.getStatusCode() != 200) {
+            throw new IllegalStateException("Precondition failed: could not record dashboard summary");
+        }
+    }
+
+    @And("the admin has deactivated the client user {string} on the Users page")
+    public void theAdminHasDeactivatedClientUserOnUsersPage(String alias) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        AdminUsersPage page = usersPage();
+        page.open();
+        page.searchFor(username);
+        page.clickDeactivateOn(username);
+        page.confirmDeactivation();
+        String alert = page.alertMessage();
+        if (!"User deactivated successfully.".equals(alert)) {
+            throw new IllegalStateException("Precondition failed: expected deactivation alert but saw '" + alert + "'");
         }
     }
 
@@ -156,6 +196,31 @@ public class DashboardUsersUiSteps {
     @When("the admin clicks the {string} column header on the Users table")
     public void theAdminClicksColumnHeaderOnUsersTable(String columnLabel) {
         usersPage().clickColumnSort(columnLabel);
+    }
+
+    @When("the admin clicks Deactivate on the client user {string}")
+    public void theAdminClicksDeactivateOnClientUser(String alias) {
+        usersPage().clickDeactivateOn(DashboardUsersContext.usernameOf(alias));
+    }
+
+    @When("the admin clicks Activate on the client user {string}")
+    public void theAdminClicksActivateOnClientUser(String alias) {
+        usersPage().clickActivateOn(DashboardUsersContext.usernameOf(alias));
+    }
+
+    @And("the admin confirms deactivating the user")
+    public void theAdminConfirmsDeactivatingTheUser() {
+        usersPage().confirmDeactivation();
+    }
+
+    @And("the admin cancels deactivating the user")
+    public void theAdminCancelsDeactivatingTheUser() {
+        usersPage().cancelDeactivation();
+    }
+
+    @When("the client opens the My Purchases page")
+    public void theClientOpensTheMyPurchasesPage() {
+        clientPage().openPurchases();
     }
 
     // ------------------------------------------------------------------ Then / And: Dashboard checks
@@ -354,6 +419,81 @@ public class DashboardUsersUiSteps {
         for (String col : Arrays.stream(columns.split(",")).map(String::trim).toList()) {
             assertFalse(page.columnHasSortButton(col), "Column '" + col + "' must not be clickable for sorting");
         }
+    }
+
+    // ------------------------------------------------------------------ Then / And: Deactivate / Activate & Client session checks
+
+    @Then("the deactivate user dialog is titled {string} and asks about the client {string}")
+    public void theDeactivateUserDialogIsTitledAndAsksAbout(String expectedTitle, String alias) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        String expectedPrompt = "Are you sure you want to deactivate " + username + "?";
+        AdminUsersPage page = usersPage();
+        assertTrue(page.settle(page::dialogVisible, shown -> shown), "Deactivate confirmation dialog should open");
+        assertEquals(expectedTitle, page.dialogTitleText(), "Deactivate dialog title");
+        assertEquals(expectedPrompt, page.dialogMessageText(), "Deactivate dialog prompt");
+        assertTrue(page.dialogShowsCancelAndDeactivateButtons(), "Dialog must show Cancel and Deactivate buttons");
+    }
+
+    @And("the deactivate user dialog is closed")
+    public void theDeactivateUserDialogIsClosed() {
+        AdminUsersPage page = usersPage();
+        assertFalse(page.settle(page::dialogVisible, shown -> !shown), "Deactivate user dialog should be closed");
+    }
+
+    @Then("no confirmation dialog is shown on the Users page")
+    public void noConfirmationDialogIsShownOnUsersPage() {
+        assertFalse(usersPage().dialogVisible(), "Activating a user must not open a confirmation dialog");
+    }
+
+    @And("the user row for {string} shows a {string} {string} badge and a(n) {string} button")
+    public void theUserRowShowsBadgeAndButton(String alias, String expectedColor, String expectedBadge, String expectedAction) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        AdminUsersPage page = usersPage();
+        // Read stored backend state first so any post-dialog async PATCH + table reload has settled.
+        Response list = DashboardUsersApi.getUsers(users.setupToken, "search=" + username + "&size=10");
+        assertEquals(200, list.getStatusCode());
+        String expectedApiStatus = "Active".equalsIgnoreCase(expectedBadge) ? "ACTIVE" : "INACTIVE";
+
+        assertEquals(expectedBadge, page.settle(() -> page.rowStatusBadgeText(username), expectedBadge::equals),
+                "Status badge text for " + username);
+        assertEquals(expectedColor, page.rowStatusBadgeColor(username), "Status badge color for " + username);
+        assertEquals(expectedAction, page.rowActionText(username), "Action button for " + username);
+
+        List<Map<String, Object>> rows = DashboardUsersApi.getUsers(users.setupToken, "search=" + username + "&size=10")
+                .jsonPath().getList("data.content");
+        String actualApiStatus = rows.stream()
+                .filter(r -> username.equals(r.get("username")))
+                .map(r -> String.valueOf(r.get("status")))
+                .findFirst()
+                .orElse("");
+        assertEquals(expectedApiStatus, actualApiStatus, "Backend status for " + username);
+    }
+
+    @Then("the client is redirected to {string} with the message {string}")
+    public void theClientIsRedirectedWithMessage(String expectedPath, String expectedMessage) {
+        ClientAppPage page = clientPage();
+        assertEquals(expectedPath, page.settle(page::currentPath, expectedPath::equals), "Client redirect path");
+        assertEquals(expectedMessage, page.alertMessage(), "Client login alert message");
+    }
+
+    @And("the pre-deactivation Client session is rejected when opening My Purchases")
+    public void thePreDeactivationClientSessionIsRejected() {
+        ClientAppPage page = clientPage();
+        page.openPurchases();
+        assertEquals("/client/login", page.settle(page::currentPath, "/client/login"::equals),
+                "Pre-deactivation session must not be restored after reactivation");
+    }
+
+    @And("the client user {string} logs in with their existing password and sees {string} in My Purchases")
+    public void theClientUserLogsInAndSeesPurchase(String alias, String expectedPlant) {
+        String username = DashboardUsersContext.usernameOf(alias);
+        ClientAppPage page = clientPage();
+        page.submitLoginForm(username, Config.clientPassword());
+        assertEquals("/client/purchases", page.settle(page::currentPath, "/client/purchases"::equals),
+                "Reactivated client should reach My Purchases after fresh login");
+        List<String> plantsShown = page.settle(page::listedPurchasedPlants, list -> list.contains(expectedPlant));
+        assertTrue(plantsShown.contains(expectedPlant),
+                "Retained purchase '" + expectedPlant + "' should be visible in My Purchases, saw: " + plantsShown);
     }
 
     // ------------------------------------------------------------------ formatting helpers
