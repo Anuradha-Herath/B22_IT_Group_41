@@ -1,5 +1,6 @@
 package steps;
 
+import api.CategoryApi;
 import api.ClientProtectedApi;
 import api.DashboardUsersApi;
 import api.PlantApi;
@@ -77,7 +78,7 @@ public class ClientProtectedApiSteps {
                     + registered.getStatusCode() + " " + registered.asString());
         }
 
-        Response login = PlantApi.loginAsClient(username, password);
+        Response login = CategoryApi.loginAsClient(username, password);
         if (login.getStatusCode() != 200) {
             throw new IllegalStateException("The unique second Client could not log in: "
                     + login.getStatusCode() + " " + login.asString());
