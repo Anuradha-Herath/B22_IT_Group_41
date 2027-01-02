@@ -131,7 +131,7 @@ public class SalesUiSteps {
 
     @And("the plant {string} has an Admin sale of quantity {int}")
     public void plantHasAdminSale(String plantName, int quantity) {
-        recordSale(plantName, quantity);
+        seedAdminSale(plantName, quantity);
     }
 
     @And("{int} uniquely named paging plants each have one Admin sale")
@@ -148,7 +148,7 @@ public class SalesUiSteps {
             assertEquals(201, created.getStatusCode(),
                     "Precondition failed: could not create paging plant " + name + ". " + created.asString());
             plants.plantIds.put(name, created.jsonPath().getString("data.id"));
-            recordSale(name, 1);
+            seedAdminSale(name, 1);
         }
     }
 
@@ -337,7 +337,7 @@ public class SalesUiSteps {
                         && value.contains(plantName) && value.contains("The quantity will be returned to stock."));
     }
 
-    private void recordSale(String plantName, int quantity) {
+    private void seedAdminSale(String plantName, int quantity) {
         String plantId = plants.resolve("[plant " + plantName + "]");
         String body = Payloads.load("sale_create.json",
                 Map.of("plantId", plantId, "quantity", String.valueOf(quantity)));
