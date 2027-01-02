@@ -49,3 +49,64 @@ Feature: Admin Dashboard and User Management API (SRS v2.2 sections 6.2 and 6.6)
     Then the response status is 403
     And the response is JSON with success flag false
     And the response message is "You do not have permission to access this resource"
+
+  @api @TC_M1_API_004
+  Scenario: Verify GET /api/admin/users returns paginated Client accounts only with UTC ISO-8601 timestamps
+    Given an admin is authenticated
+    When the admin requests the users list
+    Then the response status is 200
+    And the response is JSON with success flag true
+    And the response message is "Users retrieved successfully"
+    And the users list is on page 1 with page size 10
+    And the users list contains only CLIENT accounts with UTC timestamps sorted newest first
+
+  @api @TC_M1_API_005
+  Scenario: Verify GET /api/admin/users filters by partial case-insensitive search and status ACTIVE
+    Given an admin is authenticated
+    And the client user "alice_act" exists with status "ACTIVE"
+    And the client user "alice_old" exists with status "INACTIVE"
+    When the admin requests the users list with query "search=M1DU_ALICE&status=ACTIVE"
+    Then the response status is 200
+    And the response is JSON with success flag true
+    And the response message is "Users retrieved successfully"
+    And the users list contains the client "alice_act" with status "ACTIVE"
+    But the users list does not contain the client "alice_old"
+
+  @api @TC_M1_API_006
+  Scenario: Verify GET /api/admin/users sorts Client users by username ascending
+    Given an admin is authenticated
+    And the client user "sort_c" exists with status "ACTIVE"
+    And the client user "sort_a" exists with status "ACTIVE"
+    And the client user "sort_b" exists with status "ACTIVE"
+    When the admin requests the users list with query "page=1&size=10&sortBy=username&sortDir=asc"
+    Then the response status is 200
+    And the response is JSON with success flag true
+    And the response message is "Users retrieved successfully"
+    And the users list is sorted by username ascending
+
+  @api @TC_M1_API_007
+  Scenario: Verify GET /api/admin/users with invalid page=0 returns 400 Bad Request
+    Given an admin is authenticated
+    When the admin requests the users list with query "page=0&size=10"
+    Then the response status is 400
+    And the response is JSON with success flag false
+    And the response message is "Page must be 1 or greater"
+    And the response has no data
+
+  @api @TC_M1_API_008
+  Scenario: Verify GET /api/admin/users with invalid size=101 returns 400 Bad Request
+    Given an admin is authenticated
+    When the admin requests the users list with query "page=1&size=101"
+    Then the response status is 400
+    And the response is JSON with success flag false
+    And the response message is "Size must be between 1 and 100"
+    And the response has no data
+
+  @api @TC_M1_API_009
+  Scenario: Verify GET /api/admin/users with invalid sortDir returns 400 Bad Request
+    Given an admin is authenticated
+    When the admin requests the users list with query "sortBy=username&sortDir=invalid"
+    Then the response status is 400
+    And the response is JSON with success flag false
+    And the response message is "Invalid sortDir value. Allowed: asc, desc"
+    And the response has no data
