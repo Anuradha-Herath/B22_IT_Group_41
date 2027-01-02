@@ -139,7 +139,7 @@ public class ClientPage {
 
     public void filterCatalogByCategory(String optionText) {
         selectOption(catalogCategory, optionText);
-        wait.until(d -> selectedCategory().equals(optionText));
+        wait.until(d -> selectedClientCategory().equals(optionText));
     }
 
     public void sortCatalog(String optionText) {
@@ -158,7 +158,7 @@ public class ClientPage {
         clickWhenStable(() -> driver.findElement(catalogResetButton));
         wait.until(d -> searchValue().isEmpty()
                 && selectedSort().equals("Name (A to Z)")
-                && selectedCategory().equals("All categories")
+                && selectedClientCategory().equals("All categories")
                 && currentPageNumber() == 1);
     }
 
@@ -296,7 +296,7 @@ public class ClientPage {
         return driver.findElement(catalogSearch).getDomProperty("value");
     }
 
-    public String selectedCategory() {
+    public String selectedClientCategory() {
         return new Select(driver.findElement(catalogCategory)).getFirstSelectedOption().getText().trim();
     }
 

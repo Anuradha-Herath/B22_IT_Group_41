@@ -7,7 +7,7 @@ Feature: Client Public UI (M5 workbook cases, SRS v2.2 sections 3.4 and 7.3)
     Given the Client application is available
     When a Guest opens the Client root URL
     Then the Guest is redirected to Client Plant Catalog
-    And the Client page title is "Plant Catalog | QA Training App"
+    And the browser tab title is "Plant Catalog | QA Training App"
     And the Client catalog heading is "Plant Catalog"
 
   @ui @TC_UI_CP_002 @M5-UI-002

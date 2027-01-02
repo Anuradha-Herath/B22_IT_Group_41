@@ -217,11 +217,6 @@ public class ClientUiSteps {
         assertEquals(path, page().settle(page()::currentPath, path::equals));
     }
 
-    @Then("the Client page title is {string}")
-    public void theClientPageTitleIs(String expected) {
-        assertEquals(expected, page().settle(page()::title, expected::equals));
-    }
-
     @Then("the Client catalog heading is {string}")
     public void theClientCatalogHeadingIs(String expected) {
         assertEquals(expected, page().settle(page()::heading, expected::equals));
@@ -320,7 +315,7 @@ public class ClientUiSteps {
 
     @And("the selected Client category is {string}")
     public void theSelectedClientCategoryIs(String expected) {
-        assertEquals(expected, page().settle(page()::selectedCategory, expected::equals));
+        assertEquals(expected, page().settle(page()::selectedClientCategory, expected::equals));
     }
 
     @And("the Guest sorts the Client catalog by {string} and the first plant is {string}")
@@ -336,7 +331,7 @@ public class ClientUiSteps {
         page().refresh();
         assertAll("Catalog state after refresh",
                 () -> assertEquals(search, page().searchValue()),
-                () -> assertEquals(category, page().selectedCategory()),
+                () -> assertEquals(category, page().selectedClientCategory()),
                 () -> assertEquals(sort, page().selectedSort()),
                 () -> assertEquals(expectedPage, page().currentPageNumber()),
                 () -> assertEquals(search, page().queryParameter("search")),
@@ -349,14 +344,14 @@ public class ClientUiSteps {
     @And("opening {string} and using browser Back restores the current Client catalog state")
     public void openingPlantAndUsingBrowserBackRestoresClientCatalogState(String plant) {
         String catalogUrl = page().currentUrl();
-        String category = page().selectedCategory();
+        String category = page().selectedClientCategory();
         String sort = page().selectedSort();
         int number = page().currentPageNumber();
         page().openPlantFromCatalog(plant);
         page().browserBackToCatalog();
         assertAll("Catalog state after returning from Plant Details",
                 () -> assertEquals(catalogUrl, page().currentUrl()),
-                () -> assertEquals(category, page().selectedCategory()),
+                () -> assertEquals(category, page().selectedClientCategory()),
                 () -> assertEquals(sort, page().selectedSort()),
                 () -> assertEquals(number, page().currentPageNumber()));
     }
@@ -365,7 +360,7 @@ public class ClientUiSteps {
     public void theClientCatalogFiltersAreResetToDefaults() {
         assertAll("Reset Client catalog filters",
                 () -> assertEquals("", page().searchValue()),
-                () -> assertEquals("All categories", page().selectedCategory()),
+                () -> assertEquals("All categories", page().selectedClientCategory()),
                 () -> assertEquals("Name (A to Z)", page().selectedSort()),
                 () -> assertEquals(1, page().currentPageNumber()),
                 () -> assertTrue(URI.create(page().currentUrl()).getRawQuery() == null
@@ -408,7 +403,7 @@ public class ClientUiSteps {
         page().clickPlantBackLink();
         String returnedUrl = page().currentUrl();
         String returnedSearch = page().searchValue();
-        String returnedCategory = page().selectedCategory();
+        String returnedCategory = page().selectedClientCategory();
         String returnedSort = page().selectedSort();
         int returnedPage = page().currentPageNumber();
 
