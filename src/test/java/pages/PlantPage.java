@@ -53,7 +53,6 @@ public class PlantPage {
     private final By pageAlert = By.id("page-alert");
     private final By heading = By.tagName("h1");
     private final By openDialog = By.cssSelector(".modal.show");
-    private final By openDialogBox = By.cssSelector(".modal.show .modal-dialog");
 
     private final Map<String, By> fields = Map.of(
             "Plant Name", nameInput, "Price", priceInput, "Quantity", quantityInput, "Search", searchInput);
@@ -102,19 +101,6 @@ public class PlantPage {
 
     public void clickDeleteOn(String plantName) {
         clickWhenStable(() -> driver.findElement(rowOf(plantName)).findElement(By.cssSelector(".btn-delete")));
-    }
-
-    /** Clicks Delete in the dialog once its open animation has finished (a click during the animation is ignored). */
-    public void confirmDeletion() {
-        By confirm = By.xpath("//div[contains(@class,'modal') and contains(@class,'show')]//button[normalize-space()='Delete']");
-        wait.until(d -> "1".equals(d.findElement(openDialog).getCssValue("opacity")));
-        wait.until(d -> {
-            String transform = d.findElement(openDialogBox).getCssValue("transform");
-            return transform.equals("none") || transform.equals("matrix(1, 0, 0, 1, 0, 0)");
-        });
-        wait.until(ExpectedConditions.elementToBeClickable(confirm));
-        WebElement button = wait.until(ExpectedConditions.presenceOfElementLocated(confirm));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
     }
 
     // ------------------------------------------------------------------ form actions
@@ -299,10 +285,14 @@ public class PlantPage {
     private void clickWhenStable(Supplier<WebElement> lookup) {
         wait.ignoring(StaleElementReferenceException.class, NoSuchElementException.class).until(d -> {
             WebElement element = lookup.get();
+            if (!element.isDisplayed() || !element.isEnabled()) {
+                return false;
+            }
             ((JavascriptExecutor) d).executeScript("arguments[0].scrollIntoView({block: 'center'});", element);
             try {
                 element.click();
             } catch (ElementClickInterceptedException covered) {
+                // shortcut: JS click fallback kept for headless layout shift; remove once verified against live DOM
                 ((JavascriptExecutor) d).executeScript("arguments[0].click();", element);
             }
             return true;

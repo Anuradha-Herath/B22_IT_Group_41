@@ -1,34 +1,18 @@
 package api;
 
-import config.Config;
 import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
 import io.restassured.http.Method;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
-import java.util.Map;
-
-/** REST Assured client for the plant, sale and client-login endpoints. It only sends requests; assertions live in the step classes. */
+/** REST Assured client for the plant and sale endpoints. It only sends requests; assertions live in the step classes. */
 public class PlantApi {
 
     public static Response send(String token, String method, String path, String body) {
-        RequestSpecification spec = RestAssured.given().baseUri(Config.baseUrl());
-        if (token != null) {
-            spec.header("Authorization", "Bearer " + token);
-        }
-        if (body != null) {
-            spec.contentType(ContentType.JSON).body(body);
-        }
+        RequestSpecification spec = (body != null)
+                ? RestAssured.given().spec(ApiClient.jsonSpec(token)).body(body)
+                : RestAssured.given().spec(ApiClient.spec(token));
         return spec.request(Method.valueOf(method.toUpperCase()), path);
-    }
-
-    public static Response loginAsClient(String username, String password) {
-        return RestAssured.given()
-                .baseUri(Config.baseUrl())
-                .contentType(ContentType.JSON)
-                .body(Map.of("username", username, "password", password))
-                .post("/api/client/public/auth/login");
     }
 
     public static Response getPlants(String token, String queryString) {

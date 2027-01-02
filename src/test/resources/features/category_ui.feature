@@ -111,7 +111,7 @@ Feature: Admin Category Management UI (SRS v2.2 section 6.3)
     And a main category named "M1UiCan" exists
     And the admin is logged in to the Admin App
     And the admin opens the Edit Category page for "M1UiCan"
-    When the admin changes the category name to "M1UiTmp" and clicks Cancel
+    When the admin changes the category name to "M1UiTmp" and cancels the edit
     Then the page address is "/admin/categories"
     And the admin searches categories for "M1UiCan"
     And the category list includes "M1UiCan"

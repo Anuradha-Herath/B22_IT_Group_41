@@ -137,37 +137,54 @@ public class ApiSteps {
 
     @Then("the response status is {int}")
     public void responseStatusIs(int expected) {
-        assertEquals(expected, ctx.response.getStatusCode());
+        assertEquals(expected, ctx.response.getStatusCode(), () -> "Response: " + ctx.response.asString());
     }
 
     @And("the response message is {string}")
     public void responseMessageIs(String expected) {
-        assertEquals(expected, ctx.response.jsonPath().getString("message"));
+        assertEquals(expected, ctx.response.jsonPath().getString("message"), () -> "Response: " + ctx.response.asString());
     }
 
     @And("the error for field {string} is {string}")
     public void errorForFieldIs(String field, String expected) {
-        assertEquals(expected, ctx.response.jsonPath().getString("errors." + field));
+        assertEquals(expected, ctx.response.jsonPath().getString("errors." + field), () -> "Response: " + ctx.response.asString());
     }
 
     @And("the saved category name is {string}")
     public void savedCategoryNameIs(String expected) {
-        assertEquals(expected, ctx.response.jsonPath().getString("data.name"));
+        assertEquals(expected, ctx.response.jsonPath().getString("data.name"), () -> "Response: " + ctx.response.asString());
     }
 
     @And("the saved category has no parent")
     public void savedCategoryHasNoParent() {
-        assertNull(ctx.response.jsonPath().get("data.parentId"));
+        assertNull(ctx.response.jsonPath().get("data.parentId"), () -> "Response: " + ctx.response.asString());
     }
 
     @And("the saved category parent matches {string}")
     public void savedCategoryParentMatches(String parentName) {
-        assertEquals(ctx.namedCategoryIds.get(parentName), ctx.response.jsonPath().getString("data.parentId"));
+        assertEquals(ctx.namedCategoryIds.get(parentName), ctx.response.jsonPath().getString("data.parentId"),
+                () -> "Response: " + ctx.response.asString());
+    }
+
+    @And("the saved category can be retrieved with name {string}")
+    public void savedCategoryCanBeRetrievedWithName(String expectedName) {
+        String id = ctx.response.jsonPath().getString("data.id");
+        Response fetched = CategoryApi.getCategoryById(ctx.token, id);
+        assertEquals(200, fetched.getStatusCode(), () -> "Follow-up GET failed: " + fetched.asString());
+        assertEquals(expectedName, fetched.jsonPath().getString("data.name"), () -> "Response: " + fetched.asString());
+    }
+
+    @And("the category {string} no longer exists")
+    public void categoryNoLongerExists(String name) {
+        String id = ctx.namedCategoryIds.getOrDefault(name, name);
+        Response fetched = CategoryApi.getCategoryById(ctx.token, id);
+        assertEquals(404, fetched.getStatusCode(), () -> "Expected 404 after delete: " + fetched.asString());
+        assertEquals("Category not found", fetched.jsonPath().getString("message"), () -> "Response: " + fetched.asString());
     }
 
     @And("the returned category names are {string} followed by {string}")
     public void returnedCategoryNamesAre(String first, String second) {
         List<String> names = ctx.response.jsonPath().getList("data.content.name", String.class);
-        assertEquals(List.of(first, second), names);
+        assertEquals(List.of(first, second), names, () -> "Response: " + ctx.response.asString());
     }
 }

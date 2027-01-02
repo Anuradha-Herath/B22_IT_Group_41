@@ -138,7 +138,7 @@ public class CategoryUiSteps {
         page().save();
     }
 
-    @When("the admin changes the category name to {string} and clicks Cancel")
+    @When("the admin changes the category name to {string} and cancels the edit")
     public void adminChangesNameAndClicksCancel(String name) {
         page().enterCategoryName(name);
         page().cancel();

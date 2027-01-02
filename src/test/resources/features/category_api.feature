@@ -8,6 +8,7 @@ Feature: Admin Category Management API
     And the response message is "Category created successfully"
     And the saved category name is "M1Main"
     And the saved category has no parent
+    And the saved category can be retrieved with name "M1Main"
 
   @api @TC_CAT_API_02
   Scenario: Create sub-category under valid main category
@@ -18,6 +19,7 @@ Feature: Admin Category Management API
     And the response message is "Category created successfully"
     And the saved category name is "M1Sub"
     And the saved category parent matches "M1Parent"
+    And the saved category can be retrieved with name "M1Sub"
 
   @api @TC_CAT_API_03
   Scenario: Create category with leading and trailing spaces trimmed
@@ -132,6 +134,7 @@ Feature: Admin Category Management API
     When the admin deletes category "M1Unused"
     Then the response status is 200
     And the response message is "Category deleted successfully"
+    And the category "M1Unused" no longer exists
 
   @api @TC_CAT_API_16
   Scenario: Reject accessing categories API without auth token

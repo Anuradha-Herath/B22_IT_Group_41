@@ -281,10 +281,14 @@ public class CategoryPage {
     private void clickWhenStable(Supplier<WebElement> lookup) {
         wait.ignoring(StaleElementReferenceException.class, NoSuchElementException.class).until(d -> {
             WebElement element = lookup.get();
+            if (!element.isDisplayed() || !element.isEnabled()) {
+                return false;
+            }
             ((JavascriptExecutor) d).executeScript("arguments[0].scrollIntoView({block: 'center'});", element);
             try {
                 element.click();
             } catch (ElementClickInterceptedException covered) {
+                // shortcut: JS click fallback kept for headless layout shift; remove once verified against live DOM
                 ((JavascriptExecutor) d).executeScript("arguments[0].click();", element);
             }
             return true;
